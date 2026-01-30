@@ -1,9 +1,33 @@
-import { getFinancialAgent } from "./agents/financial-agent";
+import * as dotenv from "dotenv";
+import { createClawdAgent } from "./agents/agent";
+import { env } from "./env";
+
+dotenv.config();
+
+/**
+ * Jarvis - Personal AI Assistant
+ *
+ * A Clawdbot-inspired AI assistant built with ADK-TS
+ * Features persistent memory, configurable personality, and extensible skills.
+ */
 
 async function main() {
-	const { runner } = await getFinancialAgent();
-	const response = await runner.ask("Convert 100 USD to EUR.");
-	console.log(response);
+	console.log("🤖 Initializing Jarvis...\n");
+
+	try {
+		// Create the agent
+		const { runner, config } = await createClawdAgent();
+
+		console.log(`✅ ${config.soul.name} v${config.soul.version} ready!`);
+		console.log(`🧠 Model: ${env.LLM_MODEL}`);
+		console.log(`📁 Workspace: ${config.workspacePath}\n`);
+
+		const response = await runner.ask("Hello, how are you?");
+		console.log(`\nJarvis: ${response}\n`);
+	} catch (error) {
+		console.error("❌ Failed to initialize:", error);
+		process.exit(1);
+	}
 }
 
 main().catch(console.error);
