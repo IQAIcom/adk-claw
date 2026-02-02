@@ -117,3 +117,6 @@ logs
 Thumbs.db
 ehthumbs.db
 Desktop.ini
+
+# Dev workspace memory (keep templates, ignore actual memory)
+workspace/memory/
