@@ -120,3 +120,6 @@ Desktop.ini
 
 # Dev workspace memory (keep templates, ignore actual memory)
 workspace/memory/
+
+# ADK Claw local config (contains secrets)
+.adk-claw/
