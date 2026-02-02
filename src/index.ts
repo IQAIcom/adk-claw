@@ -22,7 +22,9 @@ async function main() {
 		console.log(`🧠 Model: ${env.LLM_MODEL}`);
 		console.log(`📁 Workspace: ${config.workspacePath}\n`);
 
-		const response = await runner.ask("Hello, how are you?");
+		const response = await runner.ask(
+			"Hello, how are you? I want to see something, a story, something random to memory...don't ask a question to clarify...just take an action",
+		);
 		console.log(`\nJarvis: ${response}\n`);
 	} catch (error) {
 		console.error("❌ Failed to initialize:", error);

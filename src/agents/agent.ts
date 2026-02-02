@@ -1,77 +1,72 @@
 /**
  * Agent builder wrapper for Jarvis
- * Integrates OpenRouter with ADK-TS
+ * Integrates OpenRouter with ADK-TS and Memory System
  */
 
 import { AgentBuilder, LlmAgent } from "@iqai/adk";
-import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import {
-  loadWorkspaceConfig,
-  buildSystemPrompt,
-  validateWorkspace,
-} from "./config/agent.config";
-import type { WorkspaceConfig } from "../types";
 import { env } from "../env";
-
-// Initialize OpenRouter provider
-export const openrouter = createOpenRouter({
-  apiKey: process.env.OPENROUTER_API_KEY,
-});
-
-export interface ClawdAgentConfig {
-  workspacePath?: string;
-  model?: string;
-  debug?: boolean;
-}
-
-export interface ClawdAgentResult {
-  agent: LlmAgent;
-  runner: {
-    ask: (message: string) => Promise<string>;
-  };
-  config: WorkspaceConfig;
-}
+import { openrouter } from "../lib/open-router";
+import { getMemoryService } from "../memory";
+import { memoryTools } from "../tools";
+import {
+	buildSystemPrompt,
+	loadWorkspaceConfig,
+	validateWorkspace,
+} from "./config/agent.config";
 
 /**
- * Create the main Jarvis agent with workspace configuration
+ * Create the main Jarvis agent with workspace configuration and memory
  */
-export async function createClawdAgent(
-): Promise<ClawdAgentResult> {
+export async function createClawdAgent() {
+	// Validate workspace
+	const validation = await validateWorkspace(env.WORKSPACE_PATH);
+	if (!validation.valid) {
+		throw new Error(
+			`Invalid workspace. Missing files: ${validation.missing.join(", ")}`,
+		);
+	}
 
-  // Validate workspace
-  const validation = await validateWorkspace(env.WORKSPACE_PATH);
-  if (!validation.valid) {
-    throw new Error(
-      `Invalid workspace. Missing files: ${validation.missing.join(", ")}`,
-    );
-  }
+	// Load workspace configuration
+	const config = await loadWorkspaceConfig(env.WORKSPACE_PATH);
 
-  // Load workspace configuration
-  const config = await loadWorkspaceConfig(env.WORKSPACE_PATH);
+	// Initialize memory service with workspace path
+	const memoryService = getMemoryService({
+		workspacePath: env.WORKSPACE_PATH,
+		maxFileLines: 500,
+		summaryThreshold: 100,
+	});
 
-  if (env.ADK_DEBUG) {
-    console.log(`📦 Workspace: ${env.WORKSPACE_PATH}`);
-    console.log(`🤖 Agent: ${config.soul.name} v${config.soul.version}`);
-    console.log(`🧠 Model: ${env.LLM_MODEL}`);
-  }
+	// Ensure memory directories exist
+	await memoryService.ensureDirectories();
 
-  // Build system prompt from workspace files
-  const systemPrompt = buildSystemPrompt(config);
+	if (env.ADK_DEBUG) {
+		console.log(`📦 Workspace: ${env.WORKSPACE_PATH}`);
+		console.log(`🤖 Agent: ${config.soul.name} v${config.soul.version}`);
+		console.log(`🧠 Model: ${env.LLM_MODEL}`);
+		console.log(`🧠 Memory: Enabled`);
+	}
 
-  // Create the agent using LlmAgent with OpenRouter model
-  const agent = new LlmAgent({
-    name: config.soul.name.toLowerCase(),
-    description: `${config.soul.name} - Personal AI Assistant`,
-    instruction: systemPrompt,
-    model: openrouter(env.LLM_MODEL),
-  });
+	// Build system prompt from workspace files
+	const systemPrompt = buildSystemPrompt(config);
 
-  // Build with AgentBuilder for runner capabilities
-  const { runner } = await AgentBuilder.create(config.soul.name.toLowerCase())
-    .withDescription(`${config.soul.name} - Personal AI Assistant`)
-    .withInstruction(systemPrompt)
-    .withModel(openrouter(env.LLM_MODEL))
-    .build();
+	// Create the agent using LlmAgent with OpenRouter model and memory tools
+	const agent = new LlmAgent({
+		name: config.soul.name.toLowerCase(),
+		description: `${config.soul.name} - Personal AI Assistant with persistent memory`,
+		instruction: systemPrompt,
+		model: openrouter(env.LLM_MODEL),
+		tools: memoryTools,
+	});
 
-  return { agent, runner, config };
+	// Build with AgentBuilder for runner capabilities
+	const { runner } = await AgentBuilder.create(config.soul.name.toLowerCase())
+		.withDescription(
+			`${config.soul.name} - Personal AI Assistant with persistent memory`,
+		)
+		.withInstruction(systemPrompt)
+		.withModel(openrouter(env.LLM_MODEL))
+		.withTools(...memoryTools)
+		.build();
+
+	return { agent, runner, config };
 }
