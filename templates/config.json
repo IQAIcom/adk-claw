@@ -1,0 +1,51 @@
+{
+	"meta": {
+		"version": "0.1.0",
+		"createdAt": null,
+		"lastUpdatedAt": null
+	},
+	"auth": {
+		"provider": "openrouter",
+		"model": null,
+		"apiKey": null
+	},
+	"agent": {
+		"name": "Jarvis",
+		"workspace": "~/.adk-claw/workspace",
+		"heartbeat": {
+			"enabled": true,
+			"interval": "1h"
+		}
+	},
+	"channels": {
+		"telegram": {
+			"enabled": true,
+			"botToken": null,
+			"dmPolicy": "pairing",
+			"pairedUsers": []
+		}
+	},
+	"tools": {
+		"fileSystem": {
+			"enabled": true,
+			"allowedPaths": ["~/.adk-claw/workspace"]
+		},
+		"scriptRunner": {
+			"enabled": true,
+			"allowedCommands": []
+		}
+	},
+	"skills": {
+		"enabled": true,
+		"directory": "~/.adk-claw/workspace/skills",
+		"installed": []
+	},
+	"memory": {
+		"enabled": true,
+		"provider": "native"
+	},
+	"cron": {
+		"enabled": true,
+		"jobs": []
+	}
+}
