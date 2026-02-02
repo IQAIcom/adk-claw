@@ -6,25 +6,37 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import matter from "gray-matter";
+import { configExists, getConfig } from "../config/index.js";
 import type {
 	ConversationEntry,
 	MemoryConfig,
 	MemoryFileType,
 	MemoryOperation,
 	MemoryResult,
-} from "../types";
+} from "../types/index.js";
 
-const DEFAULT_CONFIG: MemoryConfig = {
-	workspacePath: `${process.cwd()}/workspace`,
-	maxFileLines: 500,
-	summaryThreshold: 100,
-};
+function getDefaultConfig(): MemoryConfig {
+	if (configExists()) {
+		const appConfig = getConfig();
+		return {
+			workspacePath: appConfig.workspacePath,
+			maxFileLines: 500,
+			summaryThreshold: 100,
+		};
+	}
+	// Fallback for when config doesn't exist yet (during init)
+	return {
+		workspacePath: path.join(process.cwd(), ".adk-claw", "workspace"),
+		maxFileLines: 500,
+		summaryThreshold: 100,
+	};
+}
 
 export class MarkdownMemoryService {
 	private config: MemoryConfig;
 
 	constructor(config: Partial<MemoryConfig> = {}) {
-		this.config = { ...DEFAULT_CONFIG, ...config };
+		this.config = { ...getDefaultConfig(), ...config };
 	}
 
 	/**
