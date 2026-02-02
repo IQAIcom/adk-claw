@@ -1,2 +1,2 @@
-export * from "./memory";
-export * from "./workspace";
+export * from "./memory.js";
+export * from "./workspace.js";

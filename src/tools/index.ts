@@ -4,4 +4,4 @@ export {
 	readMemoryTool,
 	searchMemoryTool,
 	writeMemoryTool,
-} from "./memoryTools";
+} from "./memoryTools.js";
