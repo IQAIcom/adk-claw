@@ -1,25 +1,27 @@
 /**
- * Agent builder wrapper for Jarvis
+ * Agent builder wrapper for ADK Claw
  * Integrates OpenRouter with ADK-TS and Memory System
  */
 
 import { AgentBuilder, LlmAgent } from "@iqai/adk";
-import { env } from "../env";
-import { openrouter } from "../lib/open-router";
-import { getMemoryService } from "../memory";
-import { memoryTools } from "../tools";
+import { getConfig } from "../config/index.js";
+import { openrouter } from "../lib/open-router.js";
+import { getMemoryService } from "../memory/index.js";
+import { memoryTools } from "../tools/index.js";
 import {
 	buildSystemPrompt,
 	loadWorkspaceConfig,
 	validateWorkspace,
-} from "./config/agent.config";
+} from "./config/agent.config.js";
 
 /**
- * Create the main Jarvis agent with workspace configuration and memory
+ * Create the main agent with workspace configuration and memory
  */
 export async function createClawdAgent() {
+	const appConfig = getConfig();
+
 	// Validate workspace
-	const validation = await validateWorkspace(env.WORKSPACE_PATH);
+	const validation = await validateWorkspace(appConfig.workspacePath);
 	if (!validation.valid) {
 		throw new Error(
 			`Invalid workspace. Missing files: ${validation.missing.join(", ")}`,
@@ -27,11 +29,11 @@ export async function createClawdAgent() {
 	}
 
 	// Load workspace configuration
-	const config = await loadWorkspaceConfig(env.WORKSPACE_PATH);
+	const config = await loadWorkspaceConfig(appConfig.workspacePath);
 
 	// Initialize memory service with workspace path
 	const memoryService = getMemoryService({
-		workspacePath: env.WORKSPACE_PATH,
+		workspacePath: appConfig.workspacePath,
 		maxFileLines: 500,
 		summaryThreshold: 100,
 	});
@@ -39,10 +41,10 @@ export async function createClawdAgent() {
 	// Ensure memory directories exist
 	await memoryService.ensureDirectories();
 
-	if (env.ADK_DEBUG) {
-		console.log(`📦 Workspace: ${env.WORKSPACE_PATH}`);
+	if (appConfig.debug) {
+		console.log(`📦 Workspace: ${appConfig.workspacePath}`);
 		console.log(`🤖 Agent: ${config.soul.name} v${config.soul.version}`);
-		console.log(`🧠 Model: ${env.LLM_MODEL}`);
+		console.log(`🧠 Model: ${appConfig.model}`);
 		console.log(`🧠 Memory: Enabled`);
 	}
 
@@ -54,7 +56,7 @@ export async function createClawdAgent() {
 		name: config.soul.name.toLowerCase(),
 		description: `${config.soul.name} - Personal AI Assistant with persistent memory`,
 		instruction: systemPrompt,
-		model: openrouter(env.LLM_MODEL),
+		model: openrouter(appConfig.model),
 		tools: memoryTools,
 	});
 
@@ -64,7 +66,7 @@ export async function createClawdAgent() {
 			`${config.soul.name} - Personal AI Assistant with persistent memory`,
 		)
 		.withInstruction(systemPrompt)
-		.withModel(openrouter(env.LLM_MODEL))
+		.withModel(openrouter(appConfig.model))
 		.withTools(...memoryTools)
 		.build();
 
