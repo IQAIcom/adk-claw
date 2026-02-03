@@ -1,6 +1,7 @@
 import { LlmAgent, type SamplingHandler } from "@iqai/adk";
-import { env } from "../../env";
-import { getTelegramMcpTools } from "./tool";
+import { getConfig } from "../../config/index.js";
+import { openrouter } from "../../lib/open-router.js";
+import { getTelegramMcpTools } from "./tool.js";
 
 /**
  * Creates and configures a Telegram agent with MCP tools for Telegram interactions.
@@ -13,13 +14,15 @@ import { getTelegramMcpTools } from "./tool";
  * @returns A configured LlmAgent instance with Telegram interaction capabilities
  */
 export const getTelegramAgent = async (samplingHandler: SamplingHandler) => {
+	const config = getConfig();
 	const telegramMcpTools = await getTelegramMcpTools(samplingHandler);
 	const telegramAgent = new LlmAgent({
 		name: "telegram_agent",
 		description:
 			"An agent capable of interacting with Telegram. It can send messages, add reactions to messages, retrieve group and channel information, and perform various Telegram management tasks.",
-		model: env.LLM_MODEL,
+		model: openrouter(config.model),
 		tools: telegramMcpTools,
 	});
+
 	return telegramAgent;
 };

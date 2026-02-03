@@ -1,4 +1,4 @@
 export {
 	getMemoryService,
 	MarkdownMemoryService,
-} from "./MarkdownMemoryService";
+} from "./MarkdownMemoryService.js";

@@ -1,0 +1,2 @@
+overrides:
+  '@iqai/adk': link:../../../Library/pnpm/global/5/node_modules/@iqai/adk

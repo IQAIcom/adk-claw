@@ -1,13 +1,18 @@
 {
-	"name": "jarvis",
-	"version": "1.0.0",
-	"description": "Jarvis - Personal AI assistant built with ADK-TS featuring persistent memory and extensible skills",
+	"name": "adk-claw",
+	"version": "0.1.0",
+	"description": "ADK Claw - Personal AI assistant with persistent memory, Telegram integration, and extensible skills",
 	"main": "dist/index.js",
-	"private": true,
+	"type": "module",
+	"bin": {
+		"adk-claw": "./dist/cli/index.js"
+	},
 	"scripts": {
-		"build": "tsc",
+		"build": "tsc && cp -r templates dist/",
 		"dev": "tsx watch src/index.ts",
+		"dev:cli": "tsx src/cli/index.ts",
 		"start": "node dist/index.js",
+		"cli": "node dist/cli/index.js",
 		"clean": "rimraf dist",
 		"prebuild": "pnpm clean",
 		"lint": "biome check .",
@@ -23,7 +28,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "git+https://github.com/IQAIcom/Jarvis.git"
+		"url": "git+https://github.com/IQAIcom/adk-claw.git"
 	},
 	"keywords": [
 		"ai",
@@ -37,14 +42,16 @@
 	"author": "IQAI",
 	"license": "MIT",
 	"bugs": {
-		"url": "https://github.com/IQAIcom/Jarvis/issues"
+		"url": "https://github.com/IQAIcom/adk-claw/issues"
 	},
-	"homepage": "https://github.com/IQAIcom/Jarvis#readme",
+	"homepage": "https://github.com/IQAIcom/adk-claw#readme",
 	"dependencies": {
-		"@iqai/adk": "0.6.5",
+		"@clack/prompts": "^1.0.0",
+		"@iqai/adk": "0.6.6",
 		"@openrouter/ai-sdk-provider": "^1.5.4",
-		"dotenv": "^17.2.2",
+		"dotenv": "^17.2.3",
 		"gray-matter": "^4.0.3",
+		"picocolors": "^1.1.1",
 		"zod": "^4.1.5"
 	},
 	"devDependencies": {

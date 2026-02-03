@@ -6,14 +6,20 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import matter from "gray-matter";
+import { configExists, getConfig } from "../../config/index.js";
 import type {
 	AgentsConfig,
 	SoulConfig,
 	UserConfig,
 	WorkspaceConfig,
-} from "../../types";
+} from "../../types/index.js";
 
-const DEFAULT_WORKSPACE = path.join(process.cwd(), "workspace");
+function getDefaultWorkspace(): string {
+	if (configExists()) {
+		return getConfig().workspacePath;
+	}
+	return path.join(process.cwd(), ".adk-claw", "workspace");
+}
 
 /**
  * Load and parse a markdown file with frontmatter
@@ -39,7 +45,7 @@ async function loadMarkdownFile(filePath: string): Promise<{
  * Load SOUL.md configuration
  */
 export async function loadSoul(
-	workspacePath: string = DEFAULT_WORKSPACE,
+	workspacePath: string = getDefaultWorkspace(),
 ): Promise<SoulConfig> {
 	const filePath = path.join(workspacePath, "SOUL.md");
 	const { data, content } = await loadMarkdownFile(filePath);
@@ -71,7 +77,7 @@ Remember: Your memory files in the workspace/memory/ directory ARE your memory. 
  * Load AGENTS.md configuration
  */
 export async function loadAgentsConfig(
-	workspacePath: string = DEFAULT_WORKSPACE,
+	workspacePath: string = getDefaultWorkspace(),
 ): Promise<AgentsConfig> {
 	const filePath = path.join(workspacePath, "AGENTS.md");
 	const { data, content } = await loadMarkdownFile(filePath);
@@ -87,7 +93,7 @@ export async function loadAgentsConfig(
  * Load USER.md configuration
  */
 export async function loadUserConfig(
-	workspacePath: string = DEFAULT_WORKSPACE,
+	workspacePath: string = getDefaultWorkspace(),
 ): Promise<UserConfig> {
 	const filePath = path.join(workspacePath, "USER.md");
 	const { data, content } = await loadMarkdownFile(filePath);
@@ -103,7 +109,7 @@ export async function loadUserConfig(
  * Load all workspace configuration files
  */
 export async function loadWorkspaceConfig(
-	workspacePath: string = DEFAULT_WORKSPACE,
+	workspacePath: string = getDefaultWorkspace(),
 ): Promise<WorkspaceConfig> {
 	const [soul, agents, user] = await Promise.all([
 		loadSoul(workspacePath),
@@ -165,7 +171,7 @@ You have access to a persistent memory system. USE IT ACTIVELY:
  * Check if workspace exists and has required files
  */
 export async function validateWorkspace(
-	workspacePath: string = DEFAULT_WORKSPACE,
+	workspacePath: string = getDefaultWorkspace(),
 ): Promise<{
 	valid: boolean;
 	missing: string[];

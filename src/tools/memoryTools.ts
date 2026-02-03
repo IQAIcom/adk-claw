@@ -1,12 +1,12 @@
 /**
- * Memory Tools for Jarvis Agent
+ * Memory Tools for Agent
  * Enables the agent to read, write, and search memory
  */
 
 import { createTool } from "@iqai/adk";
 import { z } from "zod";
-import { getMemoryService } from "../memory";
-import type { MemoryFileType, MemoryOperation } from "../types";
+import { getMemoryService } from "../memory/index.js";
+import type { MemoryFileType, MemoryOperation } from "../types/index.js";
 
 /**
  * Tool for reading memory files

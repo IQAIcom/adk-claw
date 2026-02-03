@@ -1,5 +1,5 @@
 import { McpTelegram, type SamplingHandler } from "@iqai/adk";
-import { env } from "../../env";
+import { getConfig } from "../../config/index.js";
 
 /**
  * Initializes and retrieves Telegram MCP (Model Context Protocol) tools.
@@ -12,10 +12,11 @@ import { env } from "../../env";
  * @returns Promise resolving to an array of Telegram MCP tools for agent use
  */
 export const getTelegramMcpTools = async (samplingHandler: SamplingHandler) => {
+	const config = getConfig();
 	const mcpToolset = McpTelegram({
 		samplingHandler,
 		env: {
-			TELEGRAM_BOT_TOKEN: env.TELEGRAM_BOT_TOKEN,
+			TELEGRAM_BOT_TOKEN: config.telegramBotToken,
 		},
 	});
 	const tools = await mcpToolset.getTools();
