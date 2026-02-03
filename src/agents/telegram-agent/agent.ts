@@ -23,5 +23,6 @@ export const getTelegramAgent = async (samplingHandler: SamplingHandler) => {
 		model: openrouter(config.model),
 		tools: telegramMcpTools,
 	});
+
 	return telegramAgent;
 };

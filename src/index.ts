@@ -1,3 +1,4 @@
+import dotenv from "dotenv";
 import { createClawdAgent } from "./agents/agent.js";
 import { configExists, getConfig } from "./config/index.js";
 
@@ -6,6 +7,8 @@ import { configExists, getConfig } from "./config/index.js";
  *
  * Features persistent memory, configurable personality, and extensible skills.
  */
+
+dotenv.config();
 
 async function main() {
 	// Check if config exists
@@ -21,11 +24,7 @@ async function main() {
 
 	try {
 		// Create the agent
-		const { runner, config } = await createClawdAgent();
-
-		console.log(`✅ ${config.soul.name} v${config.soul.version} ready!`);
-		console.log(`🧠 Model: ${appConfig.model}`);
-		console.log(`📁 Workspace: ${config.workspacePath}\n`);
+		const { runner } = await createClawdAgent();
 
 		const response = await runner.ask(
 			"Hello, how are you? I want to see something, a story, something random to memory...don't ask a question to clarify...just take an action",
