@@ -8,7 +8,7 @@
 		"adk-claw": "./dist/cli/index.js"
 	},
 	"scripts": {
-		"build": "tsc && cpx \"templates/**/*\" dist/templates",
+		"build": "tsc && cp -r templates dist/",
 		"dev": "tsx watch src/index.ts",
 		"dev:cli": "tsx src/cli/index.ts",
 		"start": "node dist/index.js",
@@ -47,7 +47,7 @@
 	"homepage": "https://github.com/IQAIcom/adk-claw#readme",
 	"dependencies": {
 		"@clack/prompts": "^1.0.0",
-		"@iqai/adk": "link:../../../Library/pnpm/global/5/node_modules/@iqai/adk",
+		"@iqai/adk": "0.6.6",
 		"@openrouter/ai-sdk-provider": "^1.5.4",
 		"dotenv": "^17.2.3",
 		"gray-matter": "^4.0.3",

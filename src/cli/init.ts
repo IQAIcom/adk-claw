@@ -11,9 +11,11 @@ const ADK_CLAW_DIR = join(PROJECT_DIR, ".adk-claw");
 const CONFIG_PATH = join(ADK_CLAW_DIR, "config.json");
 const WORKSPACE_PATH = join(ADK_CLAW_DIR, "workspace");
 
-// Get templates directory relative to this file (dist/cli -> dist/templates)
+// Get templates directory - works in both dev (tsx) and built (node) modes
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const TEMPLATES_DIR = join(__dirname, "../templates");
+const TEMPLATES_DIR = existsSync(join(__dirname, "../templates"))
+	? join(__dirname, "../templates") // Built mode: dist/cli -> dist/templates
+	: join(__dirname, "../../templates"); // Dev mode: src/cli -> templates
 
 interface Config {
 	meta: {
