@@ -7,6 +7,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import matter from "gray-matter";
 import { configExists, getConfig } from "../../config/index.js";
+import { buildSkillsPrompt } from "../../skills/SkillService.js";
 import type {
 	AgentsConfig,
 	SoulConfig,
@@ -165,6 +166,22 @@ You have access to a persistent memory system. USE IT ACTIVELY:
 - \`recent_conversations\`: Past chat history (read-only)`);
 
 	return parts.join("\n");
+}
+
+/**
+ * Build the full system prompt with skills included (async version)
+ */
+export async function buildSystemPromptWithSkills(
+	config: WorkspaceConfig,
+): Promise<string> {
+	const basePrompt = buildSystemPrompt(config);
+	const skillsPrompt = await buildSkillsPrompt(config.workspacePath);
+
+	if (skillsPrompt) {
+		return `${basePrompt}\n\n${skillsPrompt}`;
+	}
+
+	return basePrompt;
 }
 
 /**
