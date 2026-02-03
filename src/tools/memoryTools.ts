@@ -1,5 +1,5 @@
 /**
- * Memory Tools for Jarvis Agent
+ * Memory Tools for Agent
  * Enables the agent to read, write, and search memory
  */
 
