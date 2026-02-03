@@ -3,7 +3,7 @@
  * Integrates OpenRouter with ADK-TS and Memory System
  */
 
-import { AgentBuilder, LlmAgent } from "@iqai/adk";
+import { AgentBuilder } from "@iqai/adk";
 import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
 import { getMemoryService } from "../memory/index.js";
@@ -22,6 +22,7 @@ export async function createClawdAgent() {
 
 	// Validate workspace
 	const validation = await validateWorkspace(appConfig.workspacePath);
+
 	if (!validation.valid) {
 		throw new Error(
 			`Invalid workspace. Missing files: ${validation.missing.join(", ")}`,
@@ -41,24 +42,8 @@ export async function createClawdAgent() {
 	// Ensure memory directories exist
 	await memoryService.ensureDirectories();
 
-	if (appConfig.debug) {
-		console.log(`📦 Workspace: ${appConfig.workspacePath}`);
-		console.log(`🤖 Agent: ${config.soul.name} v${config.soul.version}`);
-		console.log(`🧠 Model: ${appConfig.model}`);
-		console.log(`🧠 Memory: Enabled`);
-	}
-
 	// Build system prompt from workspace files
 	const systemPrompt = buildSystemPrompt(config);
-
-	// Create the agent using LlmAgent with OpenRouter model and memory tools
-	const agent = new LlmAgent({
-		name: config.soul.name.toLowerCase(),
-		description: `${config.soul.name} - Personal AI Assistant with persistent memory`,
-		instruction: systemPrompt,
-		model: openrouter(appConfig.model),
-		tools: memoryTools,
-	});
 
 	// Build with AgentBuilder for runner capabilities
 	const { runner } = await AgentBuilder.create(config.soul.name.toLowerCase())
@@ -70,5 +55,5 @@ export async function createClawdAgent() {
 		.withTools(...memoryTools)
 		.build();
 
-	return { agent, runner, config };
+	return { runner, config };
 }
