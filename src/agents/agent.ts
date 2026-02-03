@@ -3,7 +3,7 @@
  * Integrates OpenRouter with ADK-TS and Memory System
  */
 
-import { AgentBuilder } from "@iqai/adk";
+import { AgentBuilder, LlmAgent } from "@iqai/adk";
 import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
 import { getMemoryService } from "../memory/index.js";
@@ -46,14 +46,21 @@ export async function createClawdAgent() {
 	const systemPrompt = buildSystemPrompt(config);
 
 	// Build with AgentBuilder for runner capabilities
-	const { runner } = await AgentBuilder.create(config.soul.name.toLowerCase())
-		.withDescription(
-			`${config.soul.name} - Personal AI Assistant with persistent memory`,
-		)
-		.withInstruction(systemPrompt)
-		.withModel(openrouter(appConfig.model))
-		.withTools(...memoryTools)
-		.build();
 
-	return { runner, config };
+	return new LlmAgent({
+		name: `config.soul.name.toLowerCase()`,
+		description: `${config.soul.name} - Personal AI Assistant with persistent memory`,
+		instruction: `systemPrompt`,
+		model: openrouter(`appConfig.model`),
+		tools: memoryTools,
+	});
+
+	// return AgentBuilder.create(config.soul.name.toLowerCase())
+	// 	.withDescription(
+	// 		`${config.soul.name} - Personal AI Assistant with persistent memory`,
+	// 	)
+	// 	.withInstruction(systemPrompt)
+	// 	.withModel(openrouter(appConfig.model))
+	// 	.withTools(...memoryTools)
+	// 	.build();
 }
