@@ -10,6 +10,10 @@ async function main() {
 		case undefined:
 			await init();
 			break;
+		case "skill":
+		case "skills":
+			await import("./skill.js").then((m) => m.skillCommand(args.slice(1)));
+			break;
 		case "help":
 		case "--help":
 		case "-h":
@@ -35,13 +39,16 @@ Usage:
   adk-claw [command]
 
 Commands:
-  init      Initialize ADK Claw (default)
-  help      Show this help message
-  version   Show version
+  init           Initialize ADK Claw (default)
+  skill <cmd>    Manage skills (add, list, remove)
+  help           Show this help message
+  version        Show version
 
 Examples:
-  adk-claw          # Run setup wizard
-  adk-claw init     # Same as above
+  adk-claw                           # Run setup wizard
+  adk-claw init                      # Same as above
+  adk-claw skill add frontend-design # Install a skill
+  adk-claw skill list                # List installed skills
 `);
 }
 
