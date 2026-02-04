@@ -35,56 +35,126 @@ const skillFrontmatterSchema = z.object({
 });
 
 /**
- * Parse skill input to a raw GitHub URL
+ * Parse GitHub input to extract owner, repo, and skill name
  *
- * @param input - Either a skill name (e.g., "frontend-design") or "owner/repo"
- * @param skillName - Optional skill name when using owner/repo format
- * @returns Raw GitHub URL to the SKILL.md file
+ * Supports multiple formats:
+ * - Shorthand: "frontend-design" → anthropics/skills repo
+ * - Owner/repo: "getsentry/skills" with --skill flag
+ * - Full URL: "https://github.com/owner/repo" with --skill flag
  *
  * @example
- * parseSkillUrl("frontend-design")
- * // → https://raw.githubusercontent.com/anthropics/skills/main/skills/frontend-design/SKILL.md
+ * parseGitHubInput("frontend-design")
+ * // → { owner: "anthropics", repo: "skills", skillName: "frontend-design" }
  *
- * parseSkillUrl("myorg/myrepo", "custom-skill")
- * // → https://raw.githubusercontent.com/myorg/myrepo/main/skills/custom-skill/SKILL.md
+ * parseGitHubInput("https://github.com/getsentry/skills", "find-bugs")
+ * // → { owner: "getsentry", repo: "skills", skillName: "find-bugs" }
  */
-export function parseSkillUrl(
+export function parseGitHubInput(
 	input: string,
 	skillName?: string,
-): { url: string; source: SkillSource; name: string } {
-	let owner: string;
-	let repo: string;
-	let name: string;
+): { owner: string; repo: string; skillName: string } {
+	// Handle full GitHub URLs
+	if (input.startsWith("https://github.com/")) {
+		const urlPath = input.replace("https://github.com/", "");
+		const parts = urlPath.split("/").filter(Boolean);
+		if (parts.length < 2) {
+			throw new Error(`Invalid GitHub URL: ${input}`);
+		}
+		const owner = parts[0];
+		const repo = parts[1];
+		// Skill name is required for full URLs
+		const name = skillName || repo;
+		return { owner, repo, skillName: name };
+	}
 
+	// Handle owner/repo format
 	if (input.includes("/")) {
-		// Format: owner/repo
 		const parts = input.split("/");
 		if (parts.length !== 2) {
 			throw new Error(
 				`Invalid repository format: ${input}. Expected "owner/repo"`,
 			);
 		}
-		owner = parts[0];
-		repo = parts[1];
-		name = skillName || repo; // If no skill name provided, use repo name
-	} else {
-		// Shorthand: just the skill name from anthropics/skills
-		owner = DEFAULT_OWNER;
-		repo = DEFAULT_REPO;
-		name = input;
+		const owner = parts[0];
+		const repo = parts[1];
+		const name = skillName || repo;
+		return { owner, repo, skillName: name };
 	}
 
-	const url = `https://raw.githubusercontent.com/${owner}/${repo}/main/skills/${name}/SKILL.md`;
-
+	// Shorthand: just the skill name from anthropics/skills
 	return {
-		url,
-		source: { type: "github", owner, repo },
-		name,
+		owner: DEFAULT_OWNER,
+		repo: DEFAULT_REPO,
+		skillName: input,
 	};
 }
 
 /**
- * Fetch SKILL.md content from a URL
+ * Generate possible SKILL.md paths to try
+ * Different repos structure their skills differently
+ */
+function getSkillPaths(
+	owner: string,
+	repo: string,
+	skillName: string,
+): string[] {
+	const paths: string[] = [];
+
+	// Try both main and master branches
+	for (const branch of ["main", "master"]) {
+		const base = `https://raw.githubusercontent.com/${owner}/${repo}/${branch}`;
+		paths.push(
+			// Most common: skills/{name}/SKILL.md (anthropics convention)
+			`${base}/skills/${skillName}/SKILL.md`,
+			// Skill folder at root: {name}/SKILL.md
+			`${base}/${skillName}/SKILL.md`,
+			// Single skill repo: SKILL.md at root
+			`${base}/SKILL.md`,
+		);
+	}
+
+	return paths;
+}
+
+/**
+ * Fetch SKILL.md by trying multiple possible paths
+ */
+export async function fetchSkillFromRepo(
+	owner: string,
+	repo: string,
+	skillName: string,
+): Promise<{ content: string; url: string }> {
+	const paths = getSkillPaths(owner, repo, skillName);
+	const errors: string[] = [];
+
+	for (const url of paths) {
+		try {
+			const response = await fetch(url);
+			if (response.ok) {
+				const content = await response.text();
+				return { content, url };
+			}
+			if (response.status !== 404) {
+				errors.push(`${url}: ${response.status} ${response.statusText}`);
+			}
+		} catch (err) {
+			errors.push(
+				`${url}: ${err instanceof Error ? err.message : "fetch failed"}`,
+			);
+		}
+	}
+
+	throw new Error(
+		`Could not find SKILL.md for "${skillName}" in ${owner}/${repo}.\n` +
+			`Tried paths:\n${paths.map((p) => `  - ${p}`).join("\n")}` +
+			(errors.length > 0
+				? `\nErrors:\n${errors.map((e) => `  - ${e}`).join("\n")}`
+				: ""),
+	);
+}
+
+/**
+ * Fetch SKILL.md content from a direct URL (legacy support)
  */
 export async function fetchSkill(url: string): Promise<string> {
 	const response = await fetch(url);

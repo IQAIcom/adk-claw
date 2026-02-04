@@ -7,11 +7,11 @@ import { join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
 import {
-	fetchSkill,
+	fetchSkillFromRepo,
 	installSkill,
 	listSkills,
+	parseGitHubInput,
 	parseSkillMd,
-	parseSkillUrl,
 	removeSkill,
 } from "../skills/SkillService.js";
 
@@ -68,29 +68,32 @@ async function addSkill(args: string[]) {
 	if (!input) {
 		p.log.error("Please specify a skill to install.");
 		p.log.info("Usage: adk-claw skill add <skill-name>");
-		p.log.info("       adk-claw skill add owner/repo --skill <name>");
+		p.log.info(
+			"       adk-claw skill add https://github.com/owner/repo --skill <name>",
+		);
 		process.exit(1);
 	}
 
 	// Parse --skill flag for custom repos
-	let skillName: string | undefined;
+	let skillNameArg: string | undefined;
 	const skillFlagIndex = args.indexOf("--skill");
 	if (skillFlagIndex !== -1 && args[skillFlagIndex + 1]) {
-		skillName = args[skillFlagIndex + 1];
+		skillNameArg = args[skillFlagIndex + 1];
 	}
 
 	const s = p.spinner();
 
 	try {
-		// Parse the URL
-		const { url, source, name } = parseSkillUrl(input, skillName);
+		// Parse the input to get owner, repo, and skill name
+		const { owner, repo, skillName } = parseGitHubInput(input, skillNameArg);
+		const source = { type: "github" as const, owner, repo };
 
-		s.start(`Fetching skill ${pc.cyan(name)}...`);
+		s.start(`Fetching skill ${pc.cyan(skillName)} from ${owner}/${repo}...`);
 
-		// Fetch the skill
-		const content = await fetchSkill(url);
+		// Fetch the skill (tries multiple paths)
+		const { content } = await fetchSkillFromRepo(owner, repo, skillName);
 
-		s.message(`Parsing skill ${pc.cyan(name)}...`);
+		s.message(`Parsing skill ${pc.cyan(skillName)}...`);
 
 		// Parse and validate
 		const { metadata } = parseSkillMd(content);
@@ -264,8 +267,11 @@ ${pc.bold("Examples:")}
   ${pc.dim("# Install from anthropics/skills repo (shorthand)")}
   adk-claw skill add frontend-design
 
-  ${pc.dim("# Install from a custom GitHub repo")}
-  adk-claw skill add owner/repo --skill skill-name
+  ${pc.dim("# Install from a GitHub URL")}
+  adk-claw skill add https://github.com/getsentry/skills --skill find-bugs
+
+  ${pc.dim("# Install from owner/repo format")}
+  adk-claw skill add vercel-labs/agent-browser --skill agent-browser
 
   ${pc.dim("# List all installed skills")}
   adk-claw skill list
