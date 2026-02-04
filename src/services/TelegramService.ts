@@ -10,12 +10,8 @@ import {
 } from "@iqai/adk";
 import { createClawdAgent } from "../agents/agent.js";
 import { getTelegramAgent } from "../agents/telegram-agent/agent.js";
-import {
-	addPairedUser,
-	getConfig,
-	getRawConfig,
-	isPairedUser,
-} from "../config/index.js";
+import { getConfig, getRawConfig } from "../config/index.js";
+import { createPendingPair, isAllowed } from "../lib/pairing.js";
 import { sessionManager } from "./SessionManager.js";
 
 /**
@@ -67,35 +63,95 @@ function getTextFromRequest(request: LlmRequest): string {
 }
 
 /**
+ * Bot commands to register with Telegram
+ */
+const BOT_COMMANDS = [
+	{ command: "start", description: "Start the bot and pair" },
+	{ command: "new", description: "Save session and start fresh" },
+	{ command: "reset", description: "Clear session without saving" },
+	{ command: "help", description: "Show available commands" },
+];
+
+/**
+ * Register bot commands with Telegram API
+ */
+async function registerBotCommands(botToken: string): Promise<void> {
+	try {
+		const response = await fetch(
+			`https://api.telegram.org/bot${botToken}/setMyCommands`,
+			{
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify({ commands: BOT_COMMANDS }),
+			},
+		);
+		const result = (await response.json()) as {
+			ok: boolean;
+			description?: string;
+		};
+		if (result.ok) {
+			console.log("📋 Bot commands registered with Telegram");
+		} else {
+			console.warn("⚠️ Failed to register commands:", result.description);
+		}
+	} catch (error) {
+		console.warn("⚠️ Could not register bot commands:", error);
+	}
+}
+
+/**
  * Command handlers
  */
-type CommandHandler = (chatId: string, userId: string) => Promise<string>;
+type CommandHandler = (
+	chatId: string,
+	userId: string,
+	username?: string,
+) => Promise<string>;
+
+/**
+ * Generate pairing response for unpaired users
+ */
+function getPairingResponse(
+	userId: string,
+	username: string | undefined,
+	chatId: string,
+): string {
+	const code = createPendingPair("telegram", userId, username, chatId);
+
+	if (!code) {
+		return `⚠️ Too many pending pairing requests. Please try again later.
+
+Contact the bot owner if this persists.`;
+	}
+
+	return `🔐 Pairing required!
+
+Your code: ${code}
+
+Ask the bot owner to run:
+adk-claw pairing approve telegram ${code}
+
+Code expires in 1 hour.`;
+}
 
 const commands: Record<string, CommandHandler> = {
-	"/start": async (_chatId, userId) => {
+	"/start": async (chatId, userId, username) => {
 		const config = getRawConfig();
-		const pairedUsers = config.channels.telegram.pairedUsers;
 
-		if (pairedUsers.length === 0) {
-			addPairedUser(userId);
-			return `👋 Welcome! You've been paired as the first user.
+		// Check if user is already allowed
+		if (isAllowed("telegram", userId)) {
+			return `👋 Welcome back!
 
 I'm ${config.agent.name}, your personal AI assistant.
 
 Commands:
 /new - Save session & start fresh
-/reset - Clear session without saving`;
+/reset - Clear session without saving
+/help - Show available commands`;
 		}
 
-		if (!pairedUsers.includes(userId)) {
-			return "⛔ Access denied. You're not paired with this bot.";
-		}
-
-		return `👋 Welcome back!
-
-Commands:
-/new - Save session & start fresh
-/reset - Clear session without saving`;
+		// User needs pairing
+		return getPairingResponse(userId, username, chatId);
 	},
 
 	"/new": async (chatId, _userId) => {
@@ -111,6 +167,17 @@ Commands:
 		sessionManager.reset(chatId);
 		return "🔄 Session cleared (not saved). Fresh start!";
 	},
+
+	"/help": async (_chatId, _userId) => {
+		return `📚 Available commands:
+
+/start - Start the bot and pair
+/new - Save session & start fresh
+/reset - Clear session without saving
+/help - Show this help message
+
+Just send a message to chat with me!`;
+	},
 };
 
 /**
@@ -124,6 +191,9 @@ export async function startTelegramBot(): Promise<void> {
 	}
 
 	console.log(`🤖 Starting ${config.agentName} Telegram bot...`);
+
+	// Register commands with Telegram
+	await registerBotCommands(config.telegramBotToken);
 
 	// Create the agent
 	const { runner } = await createClawdAgent();
@@ -145,14 +215,14 @@ export async function startTelegramBot(): Promise<void> {
 				const cmd = trimmed.split(" ")[0].toLowerCase();
 				const handler = commands[cmd];
 				if (handler) {
-					return await handler(chatId, userId);
+					return await handler(chatId, userId, username);
 				}
-				return `Unknown command: ${cmd}\n\nAvailable: /start, /new, /reset`;
+				return `Unknown command: ${cmd}\n\nType /help for available commands.`;
 			}
 
 			// Check pairing for non-command messages
-			if (!isPairedUser(userId)) {
-				return "⛔ Access denied. Send /start to pair with this bot.";
+			if (!isAllowed("telegram", userId)) {
+				return getPairingResponse(userId, username, chatId);
 			}
 
 			// Track in session
