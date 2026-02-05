@@ -11,8 +11,11 @@ import {
 import { createClawdAgent } from "../agents/agent.js";
 import { getTelegramAgent } from "../agents/telegram-agent/agent.js";
 import { getConfig, getRawConfig } from "../config/index.js";
+import { createLogger } from "../lib/logger.js";
 import { createPendingPair, isAllowed } from "../lib/pairing.js";
 import { sessionManager } from "./SessionManager.js";
+
+const log = createLogger("Telegram");
 
 /**
  * Parse Telegram message info from MCP sampling request content
@@ -90,12 +93,12 @@ async function registerBotCommands(botToken: string): Promise<void> {
 			description?: string;
 		};
 		if (result.ok) {
-			console.log("📋 Bot commands registered with Telegram");
+			log.info("Bot commands registered with Telegram");
 		} else {
-			console.warn("⚠️ Failed to register commands:", result.description);
+			log.warn(`Failed to register commands: ${result.description}`);
 		}
 	} catch (error) {
-		console.warn("⚠️ Could not register bot commands:", error);
+		log.warn(`Could not register bot commands: ${error}`);
 	}
 }
 
@@ -190,7 +193,7 @@ export async function startTelegramBot(): Promise<void> {
 		throw new Error("Telegram is not enabled in config");
 	}
 
-	console.log(`🤖 Starting ${config.agentName} Telegram bot...`);
+	log.info(`Starting ${config.agentName} Telegram bot...`);
 
 	// Register commands with Telegram
 	await registerBotCommands(config.telegramBotToken);
@@ -205,8 +208,8 @@ export async function startTelegramBot(): Promise<void> {
 			const { userId, chatId, username, messageText } =
 				parseTelegramMessage(rawContent);
 
-			console.log(
-				`[Telegram] userId=${userId}, chatId=${chatId}, message="${messageText.slice(0, 50)}..."`,
+			log.info(
+				`Message from userId=${userId} chatId=${chatId}: "${messageText.slice(0, 50)}..."`,
 			);
 
 			// Check for commands
@@ -242,9 +245,8 @@ export async function startTelegramBot(): Promise<void> {
 	// Initialize Telegram agent with sampling
 	await getTelegramAgent(samplingHandler);
 
-	console.log(`✅ ${config.agentName} is now listening on Telegram!`);
-	console.log("📱 DM your bot to start chatting");
-	console.log("Press Ctrl+C to stop\n");
+	log.info(`${config.agentName} is now listening on Telegram`);
+	log.info("DM your bot to start chatting. Press Ctrl+C to stop");
 
 	// Keep process alive
 	await keepAlive();
@@ -255,12 +257,12 @@ export async function startTelegramBot(): Promise<void> {
  */
 async function keepAlive(): Promise<void> {
 	process.on("SIGINT", () => {
-		console.log("\n👋 Shutting down...");
+		log.info("Shutting down (SIGINT)...");
 		process.exit(0);
 	});
 
 	process.on("SIGTERM", () => {
-		console.log("\n👋 Shutting down...");
+		log.info("Shutting down (SIGTERM)...");
 		process.exit(0);
 	});
 
