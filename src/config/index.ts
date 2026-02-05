@@ -3,7 +3,7 @@
  * Reads from .adk-claw/config.json
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -166,88 +166,4 @@ export function getRawConfig(): ConfigFile {
  */
 export function configExists(): boolean {
 	return existsSync(CONFIG_PATH);
-}
-
-/**
- * Check if a user is paired
- */
-export function isPairedUser(userId: string): boolean {
-	if (!existsSync(CONFIG_PATH)) {
-		return false;
-	}
-
-	try {
-		const raw = readFileSync(CONFIG_PATH, "utf-8");
-		const config = JSON.parse(raw);
-		const pairedUsers = config.channels?.telegram?.pairedUsers || [];
-
-		// If no users paired, allow all (first user will be auto-paired)
-		if (pairedUsers.length === 0) {
-			return true;
-		}
-
-		return pairedUsers.includes(userId);
-	} catch {
-		return false;
-	}
-}
-
-/**
- * Add a user to the paired users list
- */
-export function addPairedUser(userId: string): void {
-	if (!existsSync(CONFIG_PATH)) {
-		return;
-	}
-
-	const raw = readFileSync(CONFIG_PATH, "utf-8");
-	const config = JSON.parse(raw);
-
-	if (!config.channels?.telegram?.pairedUsers) {
-		config.channels = config.channels || {};
-		config.channels.telegram = config.channels.telegram || {};
-		config.channels.telegram.pairedUsers = [];
-	}
-
-	if (!config.channels.telegram.pairedUsers.includes(userId)) {
-		config.channels.telegram.pairedUsers.push(userId);
-		config.meta.lastUpdatedAt = new Date().toISOString();
-		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
-	}
-}
-
-/**
- * Remove a user from the paired users list
- */
-export function removePairedUser(userId: string): void {
-	if (!existsSync(CONFIG_PATH)) {
-		return;
-	}
-
-	const raw = readFileSync(CONFIG_PATH, "utf-8");
-	const config = JSON.parse(raw);
-
-	if (config.channels?.telegram?.pairedUsers) {
-		config.channels.telegram.pairedUsers =
-			config.channels.telegram.pairedUsers.filter((u: string) => u !== userId);
-		config.meta.lastUpdatedAt = new Date().toISOString();
-		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
-	}
-}
-
-/**
- * Get list of paired users
- */
-export function getPairedUsers(): string[] {
-	if (!existsSync(CONFIG_PATH)) {
-		return [];
-	}
-
-	try {
-		const raw = readFileSync(CONFIG_PATH, "utf-8");
-		const config = JSON.parse(raw);
-		return config.channels?.telegram?.pairedUsers || [];
-	} catch {
-		return [];
-	}
 }
