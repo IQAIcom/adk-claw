@@ -5,6 +5,9 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { createLogger } from "./logger.js";
+
+const log = createLogger("Pairing");
 
 /** Supported channels */
 export type Channel =
@@ -213,6 +216,7 @@ export function createPendingPair(
 	};
 
 	savePairingFile(channel, data);
+	log.info(`Pairing request created: ${channel} user=${userId} code=${code}`);
 	return code;
 }
 
@@ -249,6 +253,9 @@ export function consumePendingPair(
 	// Add to allowlist
 	addToAllowlist(channel, pair.userId, pair.username);
 
+	log.info(
+		`Pairing approved: ${channel} user=${pair.userId} code=${upperCode}`,
+	);
 	return pair;
 }
 
@@ -263,8 +270,10 @@ export function removePendingPair(channel: Channel, code: string): boolean {
 		return false;
 	}
 
+	const pair = data.pending[upperCode];
 	delete data.pending[upperCode];
 	savePairingFile(channel, data);
+	log.info(`Pairing denied: ${channel} user=${pair.userId} code=${upperCode}`);
 	return true;
 }
 
@@ -314,6 +323,7 @@ export function removeFromAllowlist(channel: Channel, userId: string): boolean {
 	}
 
 	saveAllowlistFile(channel, data);
+	log.info(`User removed from allowlist: ${channel} user=${userId}`);
 	return true;
 }
 
