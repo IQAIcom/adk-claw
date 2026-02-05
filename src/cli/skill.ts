@@ -240,8 +240,10 @@ function updateConfigInstalledSkills(
 		config.meta.lastUpdatedAt = new Date().toISOString();
 
 		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
-	} catch {
-		// Silently ignore config update errors
+	} catch (error) {
+		p.log.warn(
+			`Could not update config.json: ${error instanceof Error ? error.message : "Unknown error"}`,
+		);
 	}
 }
 
