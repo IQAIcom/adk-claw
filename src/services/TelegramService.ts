@@ -198,8 +198,8 @@ export async function startTelegramBot(): Promise<void> {
 	// Register commands with Telegram
 	await registerBotCommands(config.telegramBotToken);
 
-	// Create the agent
-	const { runner } = await createClawdAgent();
+	// Create the agent with Telegram channel context
+	const { runner } = await createClawdAgent({ channel: "telegram" });
 
 	// Create sampling handler with command detection
 	const samplingHandler = createSamplingHandler(
