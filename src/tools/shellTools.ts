@@ -3,14 +3,14 @@
  * Enables the agent to execute shell commands with allowlist-based security
  */
 
-import { exec } from "node:child_process";
+import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { createTool } from "@iqai/adk";
 import { z } from "zod";
 import { getRawConfig } from "../config/index.js";
 import { createLogger } from "../lib/logger.js";
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 const log = createLogger("Shell");
 
 const DEFAULT_ALLOWED = [
@@ -50,10 +50,17 @@ export const execShellTool = createTool({
 				? configuredCommands
 				: DEFAULT_ALLOWED;
 
-		// Check if command starts with any allowed prefix
-		const isAllowed = allowedCommands.some(
-			(allowed) => command === allowed || command.startsWith(`${allowed} `),
-		);
+		// Parse command into program and arguments
+		const parts = command.trim().split(/\s+/);
+		if (parts.length === 0 || !parts[0]) {
+			return { success: false, error: "Empty command.", command };
+		}
+
+		// Check allowlist: match the leading tokens against each allowed entry
+		const isAllowed = allowedCommands.some((allowed) => {
+			const allowedParts = allowed.split(/\s+/);
+			return allowedParts.every((part, i) => parts[i] === part);
+		});
 
 		if (!isAllowed) {
 			log.warn(`Blocked command: ${command}`);
@@ -64,9 +71,24 @@ export const execShellTool = createTool({
 			};
 		}
 
+		// Defense-in-depth: block shell metacharacters
+		// execFile doesn't use a shell, but reject these to prevent surprises
+		const metaChars = /[;&|()<>`$!]/;
+		if (metaChars.test(command)) {
+			log.warn(`Blocked command with metacharacters: ${command}`);
+			return {
+				success: false,
+				error: "Command contains forbidden shell metacharacters.",
+				command,
+			};
+		}
+
+		const program = parts[0];
+		const args = parts.slice(1);
+
 		try {
 			log.info(`Executing: ${command}`);
-			const { stdout, stderr } = await execAsync(command, {
+			const { stdout, stderr } = await execFileAsync(program, args, {
 				timeout: 30000, // 30 second timeout
 				maxBuffer: 1024 * 1024, // 1MB max output
 			});
