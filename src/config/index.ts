@@ -179,12 +179,20 @@ export function addInstalledSkill(skillName: string): void {
 	const raw = readFileSync(CONFIG_PATH, "utf-8");
 	const config = JSON.parse(raw);
 
-	if (!config.skills?.installed) {
-		config.skills = { ...config.skills, installed: [] };
+	if (!config.skills) {
+		config.skills = {
+			enabled: true,
+			directory: ".adk-claw/workspace/skills",
+			installed: [],
+		};
+	}
+	if (!Array.isArray(config.skills.installed)) {
+		config.skills.installed = [];
 	}
 
 	if (!config.skills.installed.includes(skillName)) {
 		config.skills.installed.push(skillName);
+		config.meta = config.meta || {};
 		config.meta.lastUpdatedAt = new Date().toISOString();
 		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
 	}
@@ -201,13 +209,16 @@ export function removeInstalledSkill(skillName: string): void {
 	const raw = readFileSync(CONFIG_PATH, "utf-8");
 	const config = JSON.parse(raw);
 
-	if (config.skills?.installed) {
-		config.skills.installed = config.skills.installed.filter(
-			(s: string) => s !== skillName,
-		);
-		config.meta.lastUpdatedAt = new Date().toISOString();
-		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+	if (!config.skills?.installed) {
+		return;
 	}
+
+	config.skills.installed = config.skills.installed.filter(
+		(s: string) => s !== skillName,
+	);
+	config.meta = config.meta || {};
+	config.meta.lastUpdatedAt = new Date().toISOString();
+	writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
 }
 
 /**
