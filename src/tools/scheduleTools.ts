@@ -230,8 +230,52 @@ const listSchedulesTool = createTool({
 	},
 });
 
+/**
+ * Tool: Pause or resume a scheduled job
+ */
+const toggleScheduleTool = createTool({
+	name: "toggle_schedule",
+	description:
+		"Pause or resume an existing scheduled task. Paused jobs remain in config but won't trigger until resumed.",
+	schema: z.object({
+		id: z.string().describe("The job ID to toggle"),
+		enabled: z
+			.boolean()
+			.describe("true to resume/enable the job, false to pause/disable it"),
+	}),
+	fn: ({ id, enabled }) => {
+		const { scheduler } = requireDeps();
+
+		const status = scheduler.getJobStatus(id);
+		if (!status) {
+			return { success: false, error: `Job '${id}' not found` };
+		}
+
+		const result = enabled ? scheduler.resume(id) : scheduler.pause(id);
+		if (!result) {
+			const action = enabled ? "resume" : "pause";
+			return { success: false, error: `Failed to ${action} job '${id}'` };
+		}
+
+		// Update config.json
+		updateConfig((config) => {
+			if (config.cron?.jobs) {
+				const job = config.cron.jobs.find((j: { id: string }) => j.id === id);
+				if (job) {
+					job.enabled = enabled;
+				}
+			}
+		});
+
+		const action = enabled ? "Resumed" : "Paused";
+		log.info(`Job ${action.toLowerCase()}: ${id}`);
+		return { success: true, message: `${action} schedule '${id}'` };
+	},
+});
+
 export const scheduleTools = [
 	addScheduleTool,
 	removeScheduleTool,
 	listSchedulesTool,
+	toggleScheduleTool,
 ];
