@@ -4,6 +4,7 @@
  */
 
 import {
+	AgentScheduler,
 	createSamplingHandler,
 	extractTextFromContent,
 	type LlmRequest,
@@ -13,6 +14,12 @@ import { getTelegramAgent } from "../agents/telegram-agent/agent.js";
 import { getConfig, getRawConfig } from "../config/index.js";
 import { createLogger } from "../lib/logger.js";
 import { createPendingPair, isAllowed } from "../lib/pairing.js";
+import { setSchedulerDeps } from "../tools/scheduleTools.js";
+import {
+	broadcastToTelegram,
+	initScheduler,
+	stopScheduler,
+} from "./SchedulerService.js";
 import { sessionManager } from "./SessionManager.js";
 
 const log = createLogger("Telegram");
@@ -199,7 +206,9 @@ export async function startTelegramBot(): Promise<void> {
 	await registerBotCommands(config.telegramBotToken);
 
 	// Create the agent with Telegram channel context
-	const { runner } = await createClawdAgent({ channel: "telegram" });
+	const { runner, sessionService, session } = await createClawdAgent({
+		channel: "telegram",
+	});
 
 	// Create sampling handler with command detection
 	const samplingHandler = createSamplingHandler(
@@ -245,6 +254,25 @@ export async function startTelegramBot(): Promise<void> {
 	// Initialize Telegram agent with sampling
 	await getTelegramAgent(samplingHandler);
 
+	// Initialize scheduler with the same runner
+	const scheduler =
+		(await initScheduler(runner, sessionService, session.appName)) ||
+		new AgentScheduler();
+
+	// Bind scheduler deps so schedule tools can dynamically manage jobs
+	setSchedulerDeps({
+		scheduler,
+		runner,
+		sessionService,
+		appName: session.appName,
+		broadcastToTelegram,
+	});
+
+	// Start scheduler if it was freshly created (no pre-existing jobs)
+	if (scheduler.getJobIds().length === 0) {
+		scheduler.start();
+	}
+
 	log.info(`${config.agentName} is now listening on Telegram`);
 	log.info("DM your bot to start chatting. Press Ctrl+C to stop");
 
@@ -256,15 +284,14 @@ export async function startTelegramBot(): Promise<void> {
  * Keep the process alive
  */
 async function keepAlive(): Promise<void> {
-	process.on("SIGINT", () => {
-		log.info("Shutting down (SIGINT)...");
+	const shutdown = async (signal: string) => {
+		log.info(`Shutting down (${signal})...`);
+		await stopScheduler();
 		process.exit(0);
-	});
+	};
 
-	process.on("SIGTERM", () => {
-		log.info("Shutting down (SIGTERM)...");
-		process.exit(0);
-	});
+	process.on("SIGINT", () => shutdown("SIGINT"));
+	process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 	await new Promise(() => {
 		setInterval(() => {}, 1000);

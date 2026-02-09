@@ -7,7 +7,7 @@ import { AgentBuilder } from "@iqai/adk";
 import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
 import { getMemoryService } from "../memory/index.js";
-import { memoryTools, shellTools } from "../tools/index.js";
+import { memoryTools, scheduleTools, shellTools } from "../tools/index.js";
 import type { RuntimeInfo } from "../types/index.js";
 import {
 	buildSystemPrompt,
@@ -64,6 +64,6 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 		)
 		.withInstruction(systemPrompt)
 		.withModel(openrouter(appConfig.model))
-		.withTools(...memoryTools, ...shellTools)
+		.withTools(...memoryTools, ...scheduleTools, ...shellTools)
 		.build();
 }
