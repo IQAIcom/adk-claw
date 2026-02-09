@@ -1,75 +1,250 @@
-# 🤖 ADK Agent Starter
+# ADK Claw
 
-This is a starter template to start building your own agent with `@iqai/adk` library. 
+Personal AI assistant CLI with persistent memory, Telegram integration, and extensible skills. Built on [`@iqai/adk`](https://github.com/IQAICOM/adk-ts).
 
-## 🚀 Get Started
-Start by cloning the repository or clicking on use as template button on github ui. 
-
-```bash
-git clone https://github.com/IQAICOM/adk-agent-starter.git
-```
-
-📦 Install the dependencies
+## Quick Start
 
 ```bash
 pnpm install
+pnpm dev:cli            # runs init wizard
+pnpm dev:cli start      # launch the bot
 ```
 
-▶️ Run the agent
+Or with a built version:
 
 ```bash
-pnpm dev
+pnpm build
+adk-claw init
+adk-claw start
 ```
 
-## 📁 Folder Structure
-The main agent code lives in `index.ts` where the subagents live inside the `agents` folder. The agents can have tools which reside in the `tools` folder.
+## What It Does
+
+ADK Claw creates a personal AI agent that:
+
+- Runs on Telegram (more channels planned)
+- Remembers things across conversations via persistent markdown-based memory
+- Installs skills from GitHub repos to extend its capabilities
+- Uses OpenRouter to access any LLM (Claude, GPT-4o, Gemini, Llama, etc.)
+- Executes allow-listed shell commands on your behalf
+
+## Setup
+
+### Init Wizard
+
+Running `adk-claw init` walks you through:
+
+1. **Agent name** - your assistant's name (default: "Jarvis")
+2. **Model** - which LLM to use via OpenRouter
+3. **OpenRouter API key** - from [openrouter.ai/keys](https://openrouter.ai/keys)
+4. **Telegram bot token** - from [@BotFather](https://t.me/BotFather)
+
+This creates:
 
 ```
-├── src/
-│   ├── agents/
-│   │   └── financial-agent/
-│   │       ├── index.ts
-│   │       └── tools/
-│   │           └── currency-converter-tool.ts
-│   ├── services/
-│   │   └── wallet.ts
-│   ├── env.ts
-│   └── index.ts
+.adk-claw/
+├── config.json              # All settings (API keys, model, channels)
+└── workspace/
+    ├── SOUL.md              # Agent personality and instructions
+    ├── AGENTS.md            # Workspace context
+    ├── USER.md              # User profile
+    ├── memory/
+    │   ├── facts.md         # Long-term facts
+    │   ├── context.md       # Current focus/state
+    │   └── preferences.md   # User preferences
+    └── skills/              # Installed skills
 ```
 
-## ⚙️ Environment Setup
-Make sure to configure your environment variables:
+> Add `.adk-claw/` to your `.gitignore` - it contains API keys.
+
+### Environment Variables (Optional)
+
+The init wizard handles config, but you can also use `.env`:
 
 ```bash
-cp .env.example .env
+OPENROUTER_API_KEY=sk-...       # Required
+LLM_MODEL=anthropic/claude-sonnet-4-5  # Model identifier
+TELEGRAM_BOT_TOKEN=...          # Telegram bot token
+ADK_DEBUG=true                  # Enable debug logging
 ```
 
-## 🧰 Dev Tools
-This starter includes:
-- 🐕 **Husky**: Git hooks for code quality
-- 🎨 **Biome**: Linting and formatting
-- 🚀 **GitHub Actions**: CI/CD pipeline
-- 📦 **PNPM**: Fast package manager
+## CLI Commands
 
-## 🏗️ Building Your Agent
-1. **Create new agents** in the `src/agents/` directory
-2. **Add tools** to your agents in the `tools/` subdirectory
-3. **Configure services** in the `src/services/` directory
-4. **Update environment** variables in `src/env.ts`
+```
+adk-claw init                                         # Setup wizard
+adk-claw start                                        # Launch Telegram bot
+adk-claw skill add owner/repo --skill name            # Install a skill
+adk-claw skill list                                   # List installed skills
+adk-claw skill remove <name>                          # Remove a skill
+adk-claw pairing list telegram                        # Pending pairing requests
+adk-claw pairing approve telegram <CODE>              # Approve a user
+adk-claw pairing deny telegram <CODE>                 # Deny a request
+adk-claw pairing users telegram                       # List approved users
+adk-claw pairing remove telegram <USER_ID>            # Revoke access
+```
 
-## 📚 Links
-- [ADK Library](https://github.com/IQAICOM/adk-ts)
+## Features
 
-## 🤝 Contributing
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+### Memory System
 
-## 📄 License
-MIT License - see the [LICENSE](LICENSE) file for details.
+The agent has persistent memory stored as markdown files with YAML frontmatter. It uses four memory tools:
 
-## 🆘 Support
-If you encounter any issues or have questions:
-- 📝 [Create an issue](https://github.com/IQAICOM/adk-agent-starter/issues)
+| Tool | Description |
+|------|-------------|
+| `read_memory` | Read from facts, preferences, context, or recent conversations |
+| `write_memory` | Append, update, or replace entries in memory files |
+| `search_memory` | Search across all memory with relevance scoring |
+| `get_conversations` | Retrieve recent conversation history (default 7 days) |
+
+Memory files live in `.adk-claw/workspace/memory/`. Conversations are stored daily (`conversations/YYYY-MM-DD.md`) and automatically archived when they exceed 500 lines.
+
+The agent is instructed to read memory at session start and save new information as it learns about you.
+
+### Skills
+
+Skills are markdown instruction files fetched from GitHub repos and injected into the agent's system prompt.
+
+**Install a skill:**
+
+```bash
+# From any GitHub repo with a skills/ directory
+adk-claw skill add anthropics/skills --skill frontend-design
+
+# Full GitHub URL
+adk-claw skill add https://github.com/vercel-labs/agent-skills --skill web-design-guidelines
+```
+
+The fetcher tries multiple path patterns (`skills/{name}/SKILL.md`, `{name}/SKILL.md`, root `SKILL.md`) across both `main` and `master` branches.
+
+Skills use YAML frontmatter for metadata:
+
+```yaml
+---
+name: frontend-design
+description: Create distinctive, production-grade frontend interfaces...
+---
+# Instructions the agent follows when this skill is triggered...
+```
+
+At runtime, installed skills appear in the system prompt as XML with name, description, and absolute file path. When a user request matches a skill's description, the agent reads the full SKILL.md for detailed instructions.
+
+### Telegram Integration
+
+The bot connects via MCP (Model Context Protocol) Telegram sampling. It supports:
+
+- **Bot commands:** `/start` (pair), `/new` (save & reset session), `/reset` (clear session), `/help`
+- **Session management:** Per-chat message history, persisted to memory on `/new`
+- **Pairing security:** Code-based authorization (see below)
+
+### Pairing System
+
+Unauthorized users can't chat with your bot. The flow:
+
+1. User sends `/start` to the bot
+2. Bot generates an 8-character pairing code (expires in 1 hour, max 3 pending)
+3. User shares the code with you
+4. You approve: `adk-claw pairing approve telegram ABC12DEF`
+5. User is added to the allowlist and can now chat
+
+Pairing data is stored in `.adk-claw/credentials/`.
+
+### Shell Tools
+
+The agent can run shell commands via the `exec_shell` tool, restricted to an allowlist:
+
+```
+cd, ls, pwd, whoami, df, free, ps, uptime, date,
+cat, head, tail, git status, git log, git diff, git branch
+```
+
+Security: commands run via `execFile` (no shell layer), shell metacharacters are blocked, 30s timeout, 1MB output cap. The allowlist is configurable in `config.json` under `tools.scriptRunner.allowedCommands`.
+
+## Project Structure
+
+```
+src/
+├── cli/           # CLI commands (init, start, skill, pairing)
+├── agents/        # Agent builder and system prompt construction
+│   └── config/    # Workspace config loading, prompt section builders
+├── config/        # config.json loading and helpers
+├── lib/           # Utilities (logger, pairing, OpenRouter, tokens)
+├── memory/        # MarkdownMemoryService - persistent memory
+├── services/      # TelegramService, SessionManager
+├── skills/        # SkillService - fetch, parse, install, prompt building
+├── tools/         # Agent tools (memory, shell)
+└── types/         # TypeScript type definitions
+templates/
+└── workspace/     # Templates copied during init (SOUL.md, AGENTS.md, etc.)
+```
+
+## Development
+
+```bash
+pnpm dev:cli              # Run CLI in dev mode (tsx)
+pnpm dev                  # Run with watch mode
+pnpm build                # Compile TS + copy templates to dist/
+pnpm lint:fix             # Fix linting issues (Biome)
+```
+
+The build copies `templates/` to `dist/templates/` so the packaged CLI can find them. Template path resolution checks both locations automatically.
+
+### Tech Stack
+
+- **Runtime:** Node.js with ES Modules
+- **Language:** TypeScript (strict, ES2022 target)
+- **Package Manager:** pnpm
+- **Framework:** [@iqai/adk](https://github.com/IQAICOM/adk-ts)
+- **LLM Provider:** [OpenRouter](https://openrouter.ai) via `@openrouter/ai-sdk-provider`
+- **CLI Prompts:** @clack/prompts
+- **Validation:** Zod
+- **Linting:** Biome
+- **Git Hooks:** Husky + lint-staged
+
+## Config Reference
+
+`config.json` schema (created by init):
+
+```jsonc
+{
+  "meta": { "version": "0.1.0", "createdAt": "...", "lastUpdatedAt": "..." },
+  "auth": {
+    "provider": "openrouter",
+    "model": "anthropic/claude-sonnet-4",
+    "apiKey": "sk-..."
+  },
+  "agent": {
+    "name": "Jarvis",
+    "workspace": ".adk-claw/workspace",
+    "heartbeat": { "enabled": true, "interval": "1h" }
+  },
+  "channels": {
+    "telegram": {
+      "enabled": true,
+      "botToken": "...",
+      "dmPolicy": "pairing",
+      "pairedUsers": []
+    }
+  },
+  "tools": {
+    "fileSystem": { "enabled": true, "allowedPaths": [".adk-claw/workspace"] },
+    "scriptRunner": { "enabled": true, "allowedCommands": ["ls", "pwd", "..."] }
+  },
+  "skills": { "enabled": true, "directory": ".adk-claw/workspace/skills", "installed": [] },
+  "memory": { "enabled": true, "provider": "native" },
+  "cron": { "enabled": true, "jobs": [] }
+}
+```
+
+## Customizing Your Agent
+
+Edit the workspace markdown files to change behavior:
+
+- **`.adk-claw/workspace/SOUL.md`** - Personality, tone, core instructions
+- **`.adk-claw/workspace/AGENTS.md`** - Workspace context and capabilities
+- **`.adk-claw/workspace/USER.md`** - Your profile (name, preferences, background)
+
+These are injected into the system prompt at startup. The agent also reads memory files for continuity across sessions.
+
+## License
+
+MIT
