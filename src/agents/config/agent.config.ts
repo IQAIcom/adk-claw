@@ -8,6 +8,7 @@ import * as path from "node:path";
 import matter from "gray-matter";
 import { configExists, getConfig } from "../../config/index.js";
 import { HEARTBEAT_OK, SILENT_REPLY_TOKEN } from "../../lib/tokens.js";
+import { buildSkillsPrompt } from "../../skills/SkillService.js";
 import type {
 	AgentsConfig,
 	RuntimeInfo,
@@ -320,6 +321,22 @@ export function buildSystemPromptFromParams(
 	params: SystemPromptParams,
 ): string {
 	return buildSystemPrompt(params.workspaceConfig, params.runtime);
+}
+
+/**
+ * Build the full system prompt with skills included (async version)
+ */
+export async function buildSystemPromptWithSkills(
+	config: WorkspaceConfig,
+): Promise<string> {
+	const basePrompt = buildSystemPrompt(config);
+	const skillsPrompt = await buildSkillsPrompt(config.workspacePath);
+
+	if (skillsPrompt) {
+		return `${basePrompt}\n\n${skillsPrompt}`;
+	}
+
+	return basePrompt;
 }
 
 /**
