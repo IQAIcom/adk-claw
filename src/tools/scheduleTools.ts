@@ -7,12 +7,14 @@ import {
 	type AgentScheduler,
 	type BaseSessionService,
 	createTool,
-	type Event,
 } from "@iqai/adk";
 import { z } from "zod";
 import { updateConfig } from "../lib/configWriter.js";
 import { createLogger } from "../lib/logger.js";
-import { wrapScheduledInput } from "../services/SchedulerService.js";
+import {
+	extractResponseText,
+	wrapScheduledInput,
+} from "../services/SchedulerService.js";
 
 const log = createLogger("ScheduleTools");
 
@@ -38,26 +40,6 @@ function requireDeps(): SchedulerDeps {
 		throw new Error("Scheduler not initialized yet. Try again shortly.");
 	}
 	return deps;
-}
-
-/**
- * Helper to extract text from events (same logic as SchedulerService)
- */
-function extractResponseText(events: Event[]): string {
-	for (let i = events.length - 1; i >= 0; i--) {
-		const event = events[i];
-		if (event.author !== "user" && event.isFinalResponse()) {
-			if (event.text) return event.text;
-			if (event.content?.parts) {
-				const text = event.content.parts
-					.map((part) => part.text || "")
-					.filter(Boolean)
-					.join("");
-				if (text) return text;
-			}
-		}
-	}
-	return "";
 }
 
 /**
