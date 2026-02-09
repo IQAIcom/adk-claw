@@ -33,3 +33,20 @@ export interface MemoryFile {
 	updated: string;
 	content: string;
 }
+
+/**
+ * Runtime information for system prompt
+ */
+export interface RuntimeInfo {
+	channel?: string;
+	model?: string;
+	timezone?: string;
+}
+
+/**
+ * Parameters for building the system prompt
+ */
+export interface SystemPromptParams {
+	workspaceConfig: WorkspaceConfig;
+	runtime?: RuntimeInfo;
+}

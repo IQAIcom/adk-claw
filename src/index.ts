@@ -23,8 +23,8 @@ async function main() {
 	console.log(`🤖 Initializing ${appConfig.agentName}...\n`);
 
 	try {
-		// Create the agent
-		const { runner } = await createClawdAgent();
+		// Create the agent with CLI channel context
+		const { runner } = await createClawdAgent({ channel: "cli" });
 
 		const response = await runner.ask(
 			"Hello, how are you? I want to see something, a story, something random to memory...don't ask a question to clarify...just take an action",
