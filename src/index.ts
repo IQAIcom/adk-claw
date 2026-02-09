@@ -1,4 +1,3 @@
-// import dotenv from "dotenv";
 import { createClawdAgent } from "./agents/agent.js";
 import { configExists, getConfig } from "./config/index.js";
 
@@ -7,8 +6,6 @@ import { configExists, getConfig } from "./config/index.js";
  *
  * Features persistent memory, configurable personality, and extensible skills.
  */
-
-// dotenv.config();
 
 async function main() {
 	// Check if config exists

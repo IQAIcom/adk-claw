@@ -1,5 +1,8 @@
 #!/usr/bin/env node
+import dotenv from "dotenv";
 import { init } from "./init.js";
+
+dotenv.config();
 
 const args = process.argv.slice(2);
 const command = args[0];

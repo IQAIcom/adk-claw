@@ -5,5 +5,5 @@ export {
 	searchMemoryTool,
 	writeMemoryTool,
 } from "./memoryTools.js";
-
+export { loadPrivateTools } from "./private-loader.js";
 export { execShellTool, shellTools } from "./shellTools.js";
