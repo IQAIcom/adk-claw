@@ -13,11 +13,8 @@ export interface InstalledSkill {
 	name: string;
 	description: string;
 	installedAt: string;
-	source: {
-		type: "github";
-		owner: string;
-		repo: string;
-	};
+	source: SkillSource;
+	location: string;
 }
 
 export interface SkillSource {

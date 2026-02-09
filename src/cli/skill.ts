@@ -67,7 +67,7 @@ async function addSkill(args: string[]) {
 
 	if (!input) {
 		p.log.error("Please specify a skill to install.");
-		p.log.info("Usage: adk-claw skill add <skill-name>");
+		p.log.info("Usage: adk-claw skill add owner/repo --skill <name>");
 		p.log.info(
 			"       adk-claw skill add https://github.com/owner/repo --skill <name>",
 		);
@@ -101,7 +101,12 @@ async function addSkill(args: string[]) {
 		s.message(`Installing skill ${pc.cyan(metadata.name)}...`);
 
 		// Install the skill
-		const installed = installSkill(WORKSPACE_PATH, content, metadata, source);
+		const installed = await installSkill(
+			WORKSPACE_PATH,
+			content,
+			metadata,
+			source,
+		);
 
 		// Update config.json
 		updateConfigInstalledSkills(metadata.name, "add");
@@ -182,7 +187,7 @@ async function removeSkillCommand(args: string[]) {
 	s.start(`Removing skill ${pc.cyan(skillName)}...`);
 
 	try {
-		const removed = removeSkill(WORKSPACE_PATH, skillName);
+		const removed = await removeSkill(WORKSPACE_PATH, skillName);
 
 		if (!removed) {
 			s.stop(`Skill ${pc.cyan(skillName)} not found`);
@@ -264,14 +269,11 @@ ${pc.bold("Commands:")}
   remove <skill>     Remove an installed skill
 
 ${pc.bold("Examples:")}
-  ${pc.dim("# Install from anthropics/skills repo (shorthand)")}
-  adk-claw skill add frontend-design
-
   ${pc.dim("# Install from a GitHub URL")}
   adk-claw skill add https://github.com/getsentry/skills --skill find-bugs
 
   ${pc.dim("# Install from owner/repo format")}
-  adk-claw skill add vercel-labs/agent-browser --skill agent-browser
+  adk-claw skill add anthropics/skills --skill frontend-design
 
   ${pc.dim("# List all installed skills")}
   adk-claw skill list

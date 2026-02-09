@@ -56,7 +56,7 @@ Examples:
   adk-claw                           # Run setup wizard
   adk-claw init                      # Same as above
   adk-claw start                     # Launch Telegram bot
-  adk-claw skill add frontend-design # Install a skill
+  adk-claw skill add anthropics/skills --skill frontend-design # Install a skill
   adk-claw skill list                # List installed skills
   adk-claw pairing list telegram     # List pending pairing requests
   adk-claw pairing approve telegram ABC12DEF  # Approve a user

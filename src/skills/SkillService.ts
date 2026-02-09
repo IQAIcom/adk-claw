@@ -20,10 +20,6 @@ import type {
 	SkillSource,
 } from "../types/skills.js";
 
-// Default anthropics/skills repo for shorthand skill names
-const DEFAULT_OWNER = "anthropics";
-const DEFAULT_REPO = "skills";
-
 /**
  * Schema for validating SKILL.md frontmatter
  */
@@ -38,12 +34,11 @@ const skillFrontmatterSchema = z.object({
  * Parse GitHub input to extract owner, repo, and skill name
  *
  * Supports multiple formats:
- * - Shorthand: "frontend-design" → anthropics/skills repo
- * - Owner/repo: "getsentry/skills" with --skill flag
+ * - Owner/repo: "anthropics/skills" with --skill flag
  * - Full URL: "https://github.com/owner/repo" with --skill flag
  *
  * @example
- * parseGitHubInput("frontend-design")
+ * parseGitHubInput("anthropics/skills", "frontend-design")
  * // → { owner: "anthropics", repo: "skills", skillName: "frontend-design" }
  *
  * parseGitHubInput("https://github.com/getsentry/skills", "find-bugs")
@@ -62,7 +57,6 @@ export function parseGitHubInput(
 		}
 		const owner = parts[0];
 		const repo = parts[1];
-		// Skill name is required for full URLs
 		const name = skillName || repo;
 		return { owner, repo, skillName: name };
 	}
@@ -81,12 +75,9 @@ export function parseGitHubInput(
 		return { owner, repo, skillName: name };
 	}
 
-	// Shorthand: just the skill name from anthropics/skills
-	return {
-		owner: DEFAULT_OWNER,
-		repo: DEFAULT_REPO,
-		skillName: input,
-	};
+	throw new Error(
+		`Invalid skill source: "${input}". Use owner/repo format (e.g. anthropics/skills --skill frontend-design)`,
+	);
 }
 
 /**
@@ -202,14 +193,15 @@ export function parseSkillMd(content: string): {
 /**
  * Install a skill to the workspace
  */
-export function installSkill(
+export async function installSkill(
 	workspacePath: string,
 	skillContent: string,
 	metadata: SkillMetadata,
 	source: SkillSource,
-): InstalledSkill {
+): Promise<InstalledSkill> {
 	const skillsDir = join(workspacePath, "skills");
 	const skillDir = join(skillsDir, metadata.name);
+	const skillMdPath = join(skillDir, "SKILL.md");
 
 	// Create skill directory
 	if (!existsSync(skillsDir)) {
@@ -224,7 +216,7 @@ export function installSkill(
 	mkdirSync(skillDir, { recursive: true });
 
 	// Write SKILL.md
-	writeFileSync(join(skillDir, "SKILL.md"), skillContent);
+	writeFileSync(skillMdPath, skillContent);
 
 	// Write metadata file for tracking
 	const installedSkill: InstalledSkill = {
@@ -232,6 +224,7 @@ export function installSkill(
 		description: metadata.description,
 		installedAt: new Date().toISOString(),
 		source,
+		location: skillMdPath,
 	};
 
 	writeFileSync(
@@ -265,6 +258,10 @@ export async function listSkills(
 			try {
 				const content = await fs.readFile(metaPath, "utf-8");
 				const meta = JSON.parse(content) as InstalledSkill;
+				// Backfill location if missing from older installs
+				if (!meta.location) {
+					meta.location = join(skillsDir, entry.name, "SKILL.md");
+				}
 				skills.push(meta);
 			} catch {
 				// If metadata is corrupted, try to get info from SKILL.md
@@ -278,6 +275,7 @@ export async function listSkills(
 							description: metadata.description,
 							installedAt: "unknown",
 							source: { type: "github", owner: "unknown", repo: "unknown" },
+							location: skillMdPath,
 						});
 					} catch {
 						// Skip invalid skills
@@ -316,7 +314,15 @@ export async function getSkill(
 }
 
 /**
- * Build the skills section for the system prompt
+ * Escape XML special characters
+ */
+function escapeXml(str: string): string {
+	return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * Build the skills section for the system prompt.
+ * Returns null if no skills are installed.
  */
 export async function buildSkillsPrompt(
 	workspacePath: string,
@@ -327,20 +333,22 @@ export async function buildSkillsPrompt(
 		return null;
 	}
 
-	const skillsXml = skills
+	const skillEntries = skills
 		.map(
-			(skill) => `  <skill>
-    <name>${skill.name}</name>
-    <description>${skill.description}</description>
+			(skill) =>
+				`  <skill>
+    <name>${escapeXml(skill.name)}</name>
+    <description>${escapeXml(skill.description)}</description>
+    <location>${escapeXml(skill.location)}</location>
   </skill>`,
 		)
 		.join("\n");
 
-	return `## Available Skills
+	return `## Installed Skills
 
-<available_skills>
-${skillsXml}
-</available_skills>
+The following skills are available. When a user request matches a skill's description, read its SKILL.md file at the given location for full instructions, then follow them.
 
-To use a skill, read the full SKILL.md file from the workspace/skills/{skill-name}/ directory for detailed instructions.`;
+<installed-skills>
+${skillEntries}
+</installed-skills>`;
 }
