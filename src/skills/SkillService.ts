@@ -35,7 +35,7 @@ export function parseSkillUrl(
 		const [owner, repo] = input.split("/");
 		const name = skillName || repo;
 		return {
-			url: `https://raw.githubusercontent.com/${owner}/${repo}/main/${name}.md`,
+			url: `https://raw.githubusercontent.com/${owner}/${repo}/main/skills/${name}/SKILL.md`,
 			source: { owner, repo },
 			name,
 		};
@@ -43,7 +43,7 @@ export function parseSkillUrl(
 
 	// Default to anthropics/skills repo
 	return {
-		url: `https://raw.githubusercontent.com/anthropics/skills/main/${input}.md`,
+		url: `https://raw.githubusercontent.com/anthropics/skills/main/skills/${input}/SKILL.md`,
 		source: { owner: "anthropics", repo: "skills" },
 		name: input,
 	};
