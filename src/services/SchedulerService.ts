@@ -25,7 +25,7 @@ export function wrapScheduledInput(input: string): string {
 /**
  * Extract text response from a list of events
  */
-function extractResponseText(events: Event[]): string {
+export function extractResponseText(events: Event[]): string {
 	for (let i = events.length - 1; i >= 0; i--) {
 		const event = events[i];
 		if (event.author !== "user" && event.isFinalResponse()) {
@@ -108,23 +108,21 @@ export async function initScheduler(
 	runner: Parameters<AgentScheduler["schedule"]>[0]["runner"],
 	sessionService: BaseSessionService,
 	appName: string,
-): Promise<AgentScheduler | null> {
+): Promise<AgentScheduler> {
+	const scheduler = new AgentScheduler();
 	const config = getConfig();
 
 	if (!config.cronEnabled || config.cronJobs.length === 0) {
-		log.info("Scheduler disabled or no jobs configured");
-		return null;
+		log.info("Scheduler initialized (no jobs configured)");
+		scheduler.start();
+		schedulerInstance = scheduler;
+		return scheduler;
 	}
 
-	const scheduler = new AgentScheduler();
 	const userId = "scheduler";
+	let scheduledCount = 0;
 
 	for (const jobConfig of config.cronJobs) {
-		if (jobConfig.enabled === false) {
-			log.info(`Skipping disabled job: ${jobConfig.id}`);
-			continue;
-		}
-
 		const sessionId = `scheduled-${jobConfig.id}`;
 
 		// Pre-create session so runner.runAsync() can find it
@@ -157,15 +155,19 @@ export async function initScheduler(
 			},
 		});
 
+		const status = jobConfig.enabled === false ? "disabled" : "enabled";
 		log.info(
-			`Scheduled job: ${jobConfig.id} (${jobConfig.cron || `${jobConfig.intervalMs}ms`})`,
+			`Scheduled job: ${jobConfig.id} (${jobConfig.cron || `${jobConfig.intervalMs}ms`}) [${status}]`,
 		);
+		if (jobConfig.enabled !== false) scheduledCount++;
 	}
 
 	scheduler.start();
 	schedulerInstance = scheduler;
 
-	log.info(`Scheduler started with ${config.cronJobs.length} job(s)`);
+	log.info(
+		`Scheduler started with ${scheduledCount} enabled / ${config.cronJobs.length} total job(s)`,
+	);
 	return scheduler;
 }
 

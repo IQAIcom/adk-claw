@@ -4,7 +4,6 @@
  */
 
 import {
-	AgentScheduler,
 	createSamplingHandler,
 	extractTextFromContent,
 	type LlmRequest,
@@ -255,9 +254,11 @@ export async function startTelegramBot(): Promise<void> {
 	await getTelegramAgent(samplingHandler);
 
 	// Initialize scheduler with the same runner
-	const scheduler =
-		(await initScheduler(runner, sessionService, session.appName)) ||
-		new AgentScheduler();
+	const scheduler = await initScheduler(
+		runner,
+		sessionService,
+		session.appName,
+	);
 
 	// Bind scheduler deps so schedule tools can dynamically manage jobs
 	setSchedulerDeps({
@@ -267,11 +268,6 @@ export async function startTelegramBot(): Promise<void> {
 		appName: session.appName,
 		broadcastToTelegram,
 	});
-
-	// Start scheduler if it was freshly created (no pre-existing jobs)
-	if (scheduler.getJobIds().length === 0) {
-		scheduler.start();
-	}
 
 	log.info(`${config.agentName} is now listening on Telegram`);
 	log.info("DM your bot to start chatting. Press Ctrl+C to stop");
