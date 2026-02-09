@@ -3,7 +3,7 @@
  * Reads from .adk-claw/config.json
  */
 
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 
@@ -179,4 +179,74 @@ export function getRawConfig(): ConfigFile {
  */
 export function configExists(): boolean {
 	return existsSync(CONFIG_PATH);
+}
+
+/**
+ * Add a skill to the installed array in config
+ */
+export function addInstalledSkill(skillName: string): void {
+	if (!existsSync(CONFIG_PATH)) {
+		return;
+	}
+
+	const raw = readFileSync(CONFIG_PATH, "utf-8");
+	const config = JSON.parse(raw);
+
+	if (!config.skills) {
+		config.skills = {
+			enabled: true,
+			directory: ".adk-claw/workspace/skills",
+			installed: [],
+		};
+	}
+	if (!Array.isArray(config.skills.installed)) {
+		config.skills.installed = [];
+	}
+
+	if (!config.skills.installed.includes(skillName)) {
+		config.skills.installed.push(skillName);
+		config.meta = config.meta || {};
+		config.meta.lastUpdatedAt = new Date().toISOString();
+		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+	}
+}
+
+/**
+ * Remove a skill from the installed array in config
+ */
+export function removeInstalledSkill(skillName: string): void {
+	if (!existsSync(CONFIG_PATH)) {
+		return;
+	}
+
+	const raw = readFileSync(CONFIG_PATH, "utf-8");
+	const config = JSON.parse(raw);
+
+	if (!config.skills?.installed) {
+		return;
+	}
+
+	config.skills.installed = config.skills.installed.filter(
+		(s: string) => s !== skillName,
+	);
+	config.meta = config.meta || {};
+	config.meta.lastUpdatedAt = new Date().toISOString();
+	writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
+}
+
+/**
+ * Get list of installed skills from config
+ */
+export function getInstalledSkills(): string[] {
+	if (!existsSync(CONFIG_PATH)) {
+		return [];
+	}
+
+	try {
+		const raw = readFileSync(CONFIG_PATH, "utf-8");
+		const config = JSON.parse(raw);
+		return config.skills?.installed || [];
+	} catch {
+		return [];
+	}
 }

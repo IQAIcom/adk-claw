@@ -2,16 +2,17 @@
  * CLI command handlers for skill management
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import { addInstalledSkill, removeInstalledSkill } from "../config/index.js";
 import {
-	fetchSkill,
+	fetchSkillFromRepo,
 	installSkill,
 	listSkills,
+	parseGitHubInput,
 	parseSkillMd,
-	parseSkillUrl,
 	removeSkill,
 } from "../skills/SkillService.js";
 
@@ -67,30 +68,33 @@ async function addSkill(args: string[]) {
 
 	if (!input) {
 		p.log.error("Please specify a skill to install.");
-		p.log.info("Usage: adk-claw skill add <skill-name>");
-		p.log.info("       adk-claw skill add owner/repo --skill <name>");
+		p.log.info("Usage: adk-claw skill add owner/repo --skill <name>");
+		p.log.info(
+			"       adk-claw skill add https://github.com/owner/repo --skill <name>",
+		);
 		process.exit(1);
 	}
 
 	// Parse --skill flag for custom repos
-	let skillName: string | undefined;
+	let skillNameArg: string | undefined;
 	const skillFlagIndex = args.indexOf("--skill");
 	if (skillFlagIndex !== -1 && args[skillFlagIndex + 1]) {
-		skillName = args[skillFlagIndex + 1];
+		skillNameArg = args[skillFlagIndex + 1];
 	}
 
 	const s = p.spinner();
 
 	try {
-		// Parse the URL
-		const { url, source, name } = parseSkillUrl(input, skillName);
+		// Parse the input to get owner, repo, and skill name
+		const { owner, repo, skillName } = parseGitHubInput(input, skillNameArg);
+		const source = { type: "github" as const, owner, repo };
 
-		s.start(`Fetching skill ${pc.cyan(name)}...`);
+		s.start(`Fetching skill ${pc.cyan(skillName)} from ${owner}/${repo}...`);
 
-		// Fetch the skill
-		const content = await fetchSkill(url);
+		// Fetch the skill (tries multiple paths)
+		const { content } = await fetchSkillFromRepo(owner, repo, skillName);
 
-		s.message(`Parsing skill ${pc.cyan(name)}...`);
+		s.message(`Parsing skill ${pc.cyan(skillName)}...`);
 
 		// Parse and validate
 		const { metadata } = parseSkillMd(content);
@@ -98,10 +102,15 @@ async function addSkill(args: string[]) {
 		s.message(`Installing skill ${pc.cyan(metadata.name)}...`);
 
 		// Install the skill
-		const installed = installSkill(WORKSPACE_PATH, content, metadata, source);
+		const installed = await installSkill(
+			WORKSPACE_PATH,
+			content,
+			metadata,
+			source,
+		);
 
 		// Update config.json
-		updateConfigInstalledSkills(metadata.name, "add");
+		addInstalledSkill(metadata.name);
 
 		s.stop(`Installed skill ${pc.cyan(metadata.name)}`);
 
@@ -179,7 +188,7 @@ async function removeSkillCommand(args: string[]) {
 	s.start(`Removing skill ${pc.cyan(skillName)}...`);
 
 	try {
-		const removed = removeSkill(WORKSPACE_PATH, skillName);
+		const removed = await removeSkill(WORKSPACE_PATH, skillName);
 
 		if (!removed) {
 			s.stop(`Skill ${pc.cyan(skillName)} not found`);
@@ -187,7 +196,7 @@ async function removeSkillCommand(args: string[]) {
 		}
 
 		// Update config.json
-		updateConfigInstalledSkills(skillName, "remove");
+		removeInstalledSkill(skillName);
 
 		s.stop(`Removed skill ${pc.cyan(skillName)}`);
 	} catch (error) {
@@ -196,54 +205,6 @@ async function removeSkillCommand(args: string[]) {
 			error instanceof Error ? error.message : "Unknown error occurred",
 		);
 		process.exit(1);
-	}
-}
-
-/**
- * Update the installed skills array in config.json
- */
-function updateConfigInstalledSkills(
-	skillName: string,
-	action: "add" | "remove",
-) {
-	if (!existsSync(CONFIG_PATH)) {
-		return;
-	}
-
-	try {
-		const raw = readFileSync(CONFIG_PATH, "utf-8");
-		const config = JSON.parse(raw);
-
-		if (!config.skills) {
-			config.skills = {
-				enabled: true,
-				directory: ".adk-claw/workspace/skills",
-				installed: [],
-			};
-		}
-
-		if (!Array.isArray(config.skills.installed)) {
-			config.skills.installed = [];
-		}
-
-		if (action === "add") {
-			if (!config.skills.installed.includes(skillName)) {
-				config.skills.installed.push(skillName);
-			}
-		} else {
-			config.skills.installed = config.skills.installed.filter(
-				(s: string) => s !== skillName,
-			);
-		}
-
-		config.meta = config.meta || {};
-		config.meta.lastUpdatedAt = new Date().toISOString();
-
-		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
-	} catch (error) {
-		p.log.warn(
-			`Could not update config.json: ${error instanceof Error ? error.message : "Unknown error"}`,
-		);
 	}
 }
 
@@ -263,11 +224,11 @@ ${pc.bold("Commands:")}
   remove <skill>     Remove an installed skill
 
 ${pc.bold("Examples:")}
-  ${pc.dim("# Install from anthropics/skills repo (shorthand)")}
-  adk-claw skill add frontend-design
+  ${pc.dim("# Install from a GitHub URL")}
+  adk-claw skill add https://github.com/getsentry/skills --skill find-bugs
 
-  ${pc.dim("# Install from a custom GitHub repo")}
-  adk-claw skill add owner/repo --skill skill-name
+  ${pc.dim("# Install from owner/repo format")}
+  adk-claw skill add anthropics/skills --skill frontend-design
 
   ${pc.dim("# List all installed skills")}
   adk-claw skill list

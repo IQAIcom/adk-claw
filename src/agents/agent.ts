@@ -7,6 +7,7 @@ import { AgentBuilder } from "@iqai/adk";
 import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
 import { getMemoryService } from "../memory/index.js";
+import { buildSkillsPrompt } from "../skills/SkillService.js";
 import { memoryTools, scheduleTools, shellTools } from "../tools/index.js";
 import type { RuntimeInfo } from "../types/index.js";
 import {
@@ -55,7 +56,13 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 	};
 
 	// Build system prompt from workspace files with runtime context
-	const systemPrompt = buildSystemPrompt(config, runtime);
+	let systemPrompt = buildSystemPrompt(config, runtime);
+
+	// Append installed skills to the system prompt
+	const skillsPrompt = await buildSkillsPrompt(appConfig.workspacePath);
+	if (skillsPrompt) {
+		systemPrompt += `\n\n${skillsPrompt}`;
+	}
 
 	// Build with AgentBuilder for runner capabilities
 	return AgentBuilder.create(config.soul.name.toLowerCase())
