@@ -1,6 +1,5 @@
 /**
- * Skill Service - Stub for skill management
- * TODO: Implement skill fetching and installation
+ * Skill Service - Skill management and prompt building
  */
 
 import * as fs from "node:fs/promises";
