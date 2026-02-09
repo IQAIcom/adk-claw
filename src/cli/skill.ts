@@ -2,10 +2,11 @@
  * CLI command handlers for skill management
  */
 
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
+import { addInstalledSkill, removeInstalledSkill } from "../config/index.js";
 import {
 	fetchSkillFromRepo,
 	installSkill,
@@ -109,7 +110,7 @@ async function addSkill(args: string[]) {
 		);
 
 		// Update config.json
-		updateConfigInstalledSkills(metadata.name, "add");
+		addInstalledSkill(metadata.name);
 
 		s.stop(`Installed skill ${pc.cyan(metadata.name)}`);
 
@@ -195,7 +196,7 @@ async function removeSkillCommand(args: string[]) {
 		}
 
 		// Update config.json
-		updateConfigInstalledSkills(skillName, "remove");
+		removeInstalledSkill(skillName);
 
 		s.stop(`Removed skill ${pc.cyan(skillName)}`);
 	} catch (error) {
@@ -204,52 +205,6 @@ async function removeSkillCommand(args: string[]) {
 			error instanceof Error ? error.message : "Unknown error occurred",
 		);
 		process.exit(1);
-	}
-}
-
-/**
- * Update the installed skills array in config.json
- */
-function updateConfigInstalledSkills(
-	skillName: string,
-	action: "add" | "remove",
-) {
-	if (!existsSync(CONFIG_PATH)) {
-		return;
-	}
-
-	try {
-		const raw = readFileSync(CONFIG_PATH, "utf-8");
-		const config = JSON.parse(raw);
-
-		if (!config.skills) {
-			config.skills = {
-				enabled: true,
-				directory: ".adk-claw/workspace/skills",
-				installed: [],
-			};
-		}
-
-		if (!Array.isArray(config.skills.installed)) {
-			config.skills.installed = [];
-		}
-
-		if (action === "add") {
-			if (!config.skills.installed.includes(skillName)) {
-				config.skills.installed.push(skillName);
-			}
-		} else {
-			config.skills.installed = config.skills.installed.filter(
-				(s: string) => s !== skillName,
-			);
-		}
-
-		config.meta = config.meta || {};
-		config.meta.lastUpdatedAt = new Date().toISOString();
-
-		writeFileSync(CONFIG_PATH, JSON.stringify(config, null, 2));
-	} catch {
-		// Silently ignore config update errors
 	}
 }
 
