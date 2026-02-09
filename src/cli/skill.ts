@@ -98,7 +98,12 @@ async function addSkill(args: string[]) {
 		s.message(`Installing skill ${pc.cyan(metadata.name)}...`);
 
 		// Install the skill
-		const installed = installSkill(WORKSPACE_PATH, content, metadata, source);
+		const installed = await installSkill(
+			WORKSPACE_PATH,
+			content,
+			metadata,
+			source,
+		);
 
 		// Update config.json
 		updateConfigInstalledSkills(metadata.name, "add");

@@ -83,22 +83,23 @@ export function parseSkillMd(content: string): { metadata: SkillMetadata } {
 /**
  * Install a skill to the workspace
  */
-export function installSkill(
+export async function installSkill(
 	workspacePath: string,
-	_content: string,
+	content: string,
 	metadata: SkillMetadata,
 	source: SkillSource,
-): InstalledSkill {
-	// TODO: Actually write skill files to workspace
-	console.log(
-		`Would install skill to ${workspacePath}/skills/${metadata.name}`,
-	);
+): Promise<InstalledSkill> {
+	const skillDir = path.join(workspacePath, "skills", metadata.name);
+	const skillMdPath = path.join(skillDir, "SKILL.md");
+
+	await fs.mkdir(skillDir, { recursive: true });
+	await fs.writeFile(skillMdPath, content, "utf-8");
 
 	return {
 		name: metadata.name,
 		description: metadata.description,
 		source,
-		location: path.join(workspacePath, "skills", metadata.name, "SKILL.md"),
+		location: skillMdPath,
 	};
 }
 
