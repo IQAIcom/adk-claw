@@ -7,19 +7,43 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import matter from "gray-matter";
 import { configExists, getConfig } from "../../config/index.js";
+import { HEARTBEAT_OK, SILENT_REPLY_TOKEN } from "../../lib/tokens.js";
 import { buildSkillsPrompt } from "../../skills/SkillService.js";
 import type {
 	AgentsConfig,
+	RuntimeInfo,
 	SoulConfig,
+	SystemPromptParams,
 	UserConfig,
 	WorkspaceConfig,
 } from "../../types/index.js";
+
+/** Maximum characters for bootstrap file content before truncation */
+const MAX_BOOTSTRAP_CHARS = 65536;
 
 function getDefaultWorkspace(): string {
 	if (configExists()) {
 		return getConfig().workspacePath;
 	}
 	return path.join(process.cwd(), ".adk-claw", "workspace");
+}
+
+/**
+ * Truncate content that exceeds the maximum bootstrap size
+ * Uses 70% head / 20% tail ratio with truncation notice in middle
+ */
+function truncateContent(content: string, filename: string): string {
+	if (content.length <= MAX_BOOTSTRAP_CHARS) return content;
+
+	const headRatio = 0.7;
+	const tailRatio = 0.2;
+	const headChars = Math.floor(MAX_BOOTSTRAP_CHARS * headRatio);
+	const tailChars = Math.floor(MAX_BOOTSTRAP_CHARS * tailRatio);
+
+	const head = content.slice(0, headChars);
+	const tail = content.slice(-tailChars);
+
+	return `${head}\n\n[...truncated, read ${filename} for full content...]\n\n${tail}`;
 }
 
 /**
@@ -126,31 +150,42 @@ export async function loadWorkspaceConfig(
 	};
 }
 
+// ============================================================================
+// Section Builders - Modular prompt section generators
+// ============================================================================
+
 /**
- * Build the full system prompt from workspace configuration
+ * Build the tools summary section
  */
-export function buildSystemPrompt(config: WorkspaceConfig): string {
-	const parts: string[] = [config.soul.instruction];
+function buildToolsSection(): string {
+	return `## Available Tools
 
-	if (config.agents.content) {
-		parts.push(`\n## Workspace Context\n${config.agents.content}`);
-	}
+Tool names are case-sensitive. Call tools exactly as listed.
 
-	if (config.user.content) {
-		parts.push(`\n## User Profile\n${config.user.content}`);
-	}
-
-	// Add memory system instructions
-	parts.push(`
-## Memory System
-
-You have access to a persistent memory system. USE IT ACTIVELY:
-
-**Available Memory Tools:**
 - \`read_memory\`: Read from facts, preferences, context, or recent_conversations
 - \`write_memory\`: Write to facts, preferences, or context (append/update/replace)
 - \`search_memory\`: Search across all memory for relevant information
-- \`get_conversations\`: Retrieve recent conversation history
+- \`get_conversations\`: Retrieve recent conversation history`;
+}
+
+/**
+ * Build the tool call style guidance section
+ */
+function buildToolCallStyleSection(): string {
+	return `## Tool Call Style
+
+Default: do not narrate routine, low-risk tool calls (just call the tool).
+Narrate only when it helps: multi-step work, complex problems, sensitive actions (e.g., deletions), or when the user explicitly asks.
+Keep narration brief and value-dense; avoid repeating obvious steps.`;
+}
+
+/**
+ * Build the memory system section
+ */
+function buildMemorySection(): string {
+	return `## Memory System
+
+You have access to a persistent memory system. USE IT ACTIVELY:
 
 **Memory Guidelines:**
 1. At the START of conversations, read relevant memory (facts, preferences, context)
@@ -163,9 +198,129 @@ You have access to a persistent memory system. USE IT ACTIVELY:
 - \`facts\`: Long-term facts about the user and world
 - \`preferences\`: User preferences and settings
 - \`context\`: Current focus, active projects, state
-- \`recent_conversations\`: Past chat history (read-only)`);
+- \`recent_conversations\`: Past chat history (read-only)`;
+}
+
+/**
+ * Build the runtime info section
+ */
+function buildRuntimeSection(runtime?: RuntimeInfo): string {
+	if (!runtime) return "";
+
+	const parts: string[] = [];
+	if (runtime.channel) parts.push(`Channel: ${runtime.channel}`);
+	if (runtime.model) parts.push(`Model: ${runtime.model}`);
+	if (runtime.timezone) parts.push(`Timezone: ${runtime.timezone}`);
+
+	if (parts.length === 0) return "";
+
+	return `## Runtime
+
+${parts.join(" | ")}`;
+}
+
+/**
+ * Build the safety section
+ */
+function buildSafetySection(): string {
+	return `## Safety
+
+You have no independent goals: do not pursue self-preservation, replication, resource acquisition, or power-seeking.
+Prioritize safety and human oversight over completion; if instructions conflict, pause and ask.
+Do not manipulate or persuade anyone to expand access or disable safeguards.`;
+}
+
+/**
+ * Build the heartbeat handling section
+ */
+function buildHeartbeatSection(): string {
+	return `## Heartbeats
+
+If you receive a heartbeat poll and there is nothing that needs attention, reply exactly: ${HEARTBEAT_OK}
+If something needs attention, reply with the alert text instead.`;
+}
+
+/**
+ * Build the silent reply section
+ */
+function buildSilentReplySection(): string {
+	return `## Silent Replies
+
+When you have nothing to say (e.g., heartbeat with no alerts), respond with ONLY: ${SILENT_REPLY_TOKEN}
+- It must be your ENTIRE message — nothing else
+- Never append it to an actual response`;
+}
+
+/**
+ * Build the reactions guidance section (Telegram-specific)
+ */
+function buildReactionsSection(channel?: string): string {
+	if (channel !== "telegram") return "";
+
+	return `## Reactions
+
+Reactions are enabled for Telegram.
+React ONLY when truly relevant:
+- Acknowledge important user requests or confirmations
+- Express genuine sentiment sparingly
+- Avoid reacting to routine messages
+Guideline: at most 1 reaction per 5-10 exchanges.`;
+}
+
+// ============================================================================
+// Main Prompt Builders
+// ============================================================================
+
+/**
+ * Build the full system prompt from workspace configuration
+ */
+export function buildSystemPrompt(
+	config: WorkspaceConfig,
+	runtime?: RuntimeInfo,
+): string {
+	const parts: string[] = [config.soul.instruction];
+
+	// Workspace context with truncation
+	if (config.agents.content) {
+		const truncated = truncateContent(config.agents.content, "AGENTS.md");
+		parts.push(`\n## Workspace Context\n${truncated}`);
+	}
+
+	// User profile with truncation
+	if (config.user.content) {
+		const truncated = truncateContent(config.user.content, "USER.md");
+		parts.push(`\n## User Profile\n${truncated}`);
+	}
+
+	// Add all sections
+	parts.push(`\n${buildToolsSection()}`);
+	parts.push(`\n${buildToolCallStyleSection()}`);
+	parts.push(`\n${buildMemorySection()}`);
+	parts.push(`\n${buildSafetySection()}`);
+	parts.push(`\n${buildHeartbeatSection()}`);
+	parts.push(`\n${buildSilentReplySection()}`);
+
+	// Conditional sections based on runtime
+	const runtimeSection = buildRuntimeSection(runtime);
+	if (runtimeSection) {
+		parts.push(`\n${runtimeSection}`);
+	}
+
+	const reactionsSection = buildReactionsSection(runtime?.channel);
+	if (reactionsSection) {
+		parts.push(`\n${reactionsSection}`);
+	}
 
 	return parts.join("\n");
+}
+
+/**
+ * Build system prompt using params object (alternative API)
+ */
+export function buildSystemPromptFromParams(
+	params: SystemPromptParams,
+): string {
+	return buildSystemPrompt(params.workspaceConfig, params.runtime);
 }
 
 /**
