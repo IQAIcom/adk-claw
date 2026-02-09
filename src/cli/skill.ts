@@ -184,7 +184,7 @@ async function removeSkillCommand(args: string[]) {
 	s.start(`Removing skill ${pc.cyan(skillName)}...`);
 
 	try {
-		const removed = removeSkill(WORKSPACE_PATH, skillName);
+		const removed = await removeSkill(WORKSPACE_PATH, skillName);
 
 		if (!removed) {
 			s.stop(`Skill ${pc.cyan(skillName)} not found`);

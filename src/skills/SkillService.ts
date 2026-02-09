@@ -143,12 +143,17 @@ export async function listSkills(
 /**
  * Remove a skill
  */
-export function removeSkill(
-	_workspacePath: string,
-	_skillName: string,
-): boolean {
-	// TODO: Actually remove skill files
-	return true;
+export async function removeSkill(
+	workspacePath: string,
+	skillName: string,
+): Promise<boolean> {
+	const skillDir = path.join(workspacePath, "skills", skillName);
+	try {
+		await fs.rm(skillDir, { recursive: true });
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**
