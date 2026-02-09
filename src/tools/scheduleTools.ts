@@ -123,6 +123,8 @@ const addScheduleTool = createTool({
 				const text = extractResponseText(events);
 				if (text) {
 					await broadcastToTelegram(jobId, text);
+				} else {
+					log.warn(`Job ${jobId} produced no text response`);
 				}
 			},
 			onError: (jobId, error) =>
