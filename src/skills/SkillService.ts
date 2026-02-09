@@ -150,3 +150,40 @@ export function removeSkill(
 	// TODO: Actually remove skill files
 	return true;
 }
+
+/**
+ * Escape XML special characters
+ */
+function escapeXml(str: string): string {
+	return str.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+/**
+ * Build the skills prompt XML for inclusion in the system prompt.
+ * Returns null if no skills are installed.
+ */
+export async function buildSkillsPrompt(
+	workspacePath: string,
+): Promise<string | null> {
+	const skills = await listSkills(workspacePath);
+	if (skills.length === 0) return null;
+
+	const skillEntries = skills
+		.map(
+			(skill) =>
+				`  <skill>
+    <name>${escapeXml(skill.name)}</name>
+    <description>${escapeXml(skill.description)}</description>
+    <location>${escapeXml(skill.location)}</location>
+  </skill>`,
+		)
+		.join("\n");
+
+	return `## Installed Skills
+
+The following skills are available. When a user request matches a skill's description, read its SKILL.md file at the given location for full instructions, then follow them.
+
+<installed-skills>
+${skillEntries}
+</installed-skills>`;
+}
