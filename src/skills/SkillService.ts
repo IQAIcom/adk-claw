@@ -61,10 +61,26 @@ export async function fetchSkill(url: string): Promise<string> {
 }
 
 /**
- * Parse skill markdown content
+ * Parse skill markdown content (supports YAML frontmatter and heading fallback)
  */
 export function parseSkillMd(content: string): { metadata: SkillMetadata } {
-	// Extract name from first heading
+	// Try YAML frontmatter first
+	const frontmatterMatch = content.match(/^---\n([\s\S]*?)\n---/);
+	if (frontmatterMatch) {
+		const fm = frontmatterMatch[1];
+		const nameMatch = fm.match(/^name:\s*(.+)/m);
+		const descMatch = fm.match(/^description:\s*(.+)/m);
+		if (nameMatch) {
+			return {
+				metadata: {
+					name: nameMatch[1].trim(),
+					description: descMatch ? descMatch[1].trim() : "",
+				},
+			};
+		}
+	}
+
+	// Fallback: extract name from first heading
 	const nameMatch = content.match(/^#\s+(.+)/m);
 	const name = nameMatch ? nameMatch[1].trim() : "unknown";
 
