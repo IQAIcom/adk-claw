@@ -3,6 +3,7 @@
  * TODO: Implement skill fetching and installation
  */
 
+import * as fs from "node:fs/promises";
 import * as path from "node:path";
 
 export interface SkillMetadata {
@@ -103,13 +104,40 @@ export function installSkill(
 }
 
 /**
- * List installed skills
+ * List installed skills by scanning the workspace/skills directory
  */
 export async function listSkills(
-	_workspacePath: string,
+	workspacePath: string,
 ): Promise<InstalledSkill[]> {
-	// TODO: Read from workspace/skills directory
-	return [];
+	const skillsDir = path.join(workspacePath, "skills");
+
+	try {
+		const entries = await fs.readdir(skillsDir, { withFileTypes: true });
+		const skills: InstalledSkill[] = [];
+
+		for (const entry of entries) {
+			if (!entry.isDirectory()) continue;
+
+			const skillMdPath = path.join(skillsDir, entry.name, "SKILL.md");
+			try {
+				const content = await fs.readFile(skillMdPath, "utf-8");
+				const { metadata } = parseSkillMd(content);
+				skills.push({
+					name: metadata.name,
+					description: metadata.description,
+					source: { owner: "", repo: "" },
+					location: skillMdPath,
+				});
+			} catch {
+				// Skip directories without a valid SKILL.md
+			}
+		}
+
+		return skills;
+	} catch {
+		// skills directory doesn't exist yet
+		return [];
+	}
 }
 
 /**
