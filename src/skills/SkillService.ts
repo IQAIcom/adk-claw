@@ -3,6 +3,8 @@
  * TODO: Implement skill fetching and installation
  */
 
+import * as path from "node:path";
+
 export interface SkillMetadata {
 	name: string;
 	description: string;
@@ -18,6 +20,7 @@ export interface InstalledSkill {
 	name: string;
 	description: string;
 	source: SkillSource;
+	location: string;
 }
 
 /**
@@ -95,6 +98,7 @@ export function installSkill(
 		name: metadata.name,
 		description: metadata.description,
 		source,
+		location: path.join(workspacePath, "skills", metadata.name, "SKILL.md"),
 	};
 }
 
