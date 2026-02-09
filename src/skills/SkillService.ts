@@ -3,13 +3,7 @@
  * Handles fetching, parsing, installing, and removing skills
  */
 
-import {
-	existsSync,
-	mkdirSync,
-	readdirSync,
-	rmSync,
-	writeFileSync,
-} from "node:fs";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import * as fs from "node:fs/promises";
 import { join } from "node:path";
 import matter from "gray-matter";
@@ -243,11 +237,13 @@ export async function listSkills(
 ): Promise<InstalledSkill[]> {
 	const skillsDir = join(workspacePath, "skills");
 
-	if (!existsSync(skillsDir)) {
+	try {
+		await fs.access(skillsDir);
+	} catch {
 		return [];
 	}
 
-	const entries = readdirSync(skillsDir, { withFileTypes: true });
+	const entries = await fs.readdir(skillsDir, { withFileTypes: true });
 	const skills: InstalledSkill[] = [];
 
 	for (const entry of entries) {
