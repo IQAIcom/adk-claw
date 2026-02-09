@@ -24,28 +24,24 @@ export interface InstalledSkill {
 }
 
 /**
- * Parse skill URL from input
+ * Parse skill URL from input (requires owner/repo format)
  */
 export function parseSkillUrl(
 	input: string,
 	skillName?: string,
 ): { url: string; source: SkillSource; name: string } {
-	// Handle owner/repo format
-	if (input.includes("/")) {
-		const [owner, repo] = input.split("/");
-		const name = skillName || repo;
-		return {
-			url: `https://raw.githubusercontent.com/${owner}/${repo}/main/skills/${name}/SKILL.md`,
-			source: { owner, repo },
-			name,
-		};
+	if (!input.includes("/")) {
+		throw new Error(
+			`Invalid skill source: "${input}". Use owner/repo format (e.g. anthropics/skills --skill frontend-design)`,
+		);
 	}
 
-	// Default to anthropics/skills repo
+	const [owner, repo] = input.split("/");
+	const name = skillName || repo;
 	return {
-		url: `https://raw.githubusercontent.com/anthropics/skills/main/skills/${input}/SKILL.md`,
-		source: { owner: "anthropics", repo: "skills" },
-		name: input,
+		url: `https://raw.githubusercontent.com/${owner}/${repo}/main/skills/${name}/SKILL.md`,
+		source: { owner, repo },
+		name,
 	};
 }
 

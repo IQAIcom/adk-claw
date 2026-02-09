@@ -67,8 +67,7 @@ async function addSkill(args: string[]) {
 
 	if (!input) {
 		p.log.error("Please specify a skill to install.");
-		p.log.info("Usage: adk-claw skill add <skill-name>");
-		p.log.info("       adk-claw skill add owner/repo --skill <name>");
+		p.log.info("Usage: adk-claw skill add owner/repo --skill <name>");
 		process.exit(1);
 	}
 
@@ -268,11 +267,11 @@ ${pc.bold("Commands:")}
   remove <skill>     Remove an installed skill
 
 ${pc.bold("Examples:")}
-  ${pc.dim("# Install from anthropics/skills repo (shorthand)")}
-  adk-claw skill add frontend-design
-
-  ${pc.dim("# Install from a custom GitHub repo")}
+  ${pc.dim("# Install a skill from a GitHub repo")}
   adk-claw skill add owner/repo --skill skill-name
+
+  ${pc.dim("# Example: install frontend-design from anthropics/skills")}
+  adk-claw skill add anthropics/skills --skill frontend-design
 
   ${pc.dim("# List all installed skills")}
   adk-claw skill list
