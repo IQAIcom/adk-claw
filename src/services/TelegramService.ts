@@ -19,40 +19,46 @@ const log = createLogger("Telegram");
 
 /**
  * Parse Telegram message info from MCP sampling request content
- * MCP Telegram embeds user/chat info in the message like:
- * "NEW TELEGRAM MESSAGE FROM:\nuser_id: 123\nchat_id: 456\nusername: foo\n\nmessage text"
+ * MCP Telegram embeds user/chat info in key-value format:
+ * "NEW TELEGRAM MESSAGE FROM:\nuser_id: 123\nchat_id: 456\n...\ncontent: message text"
  */
 function parseTelegramMessage(content: string): {
 	userId: string;
 	chatId: string;
-	username?: string;
 	messageText: string;
 } {
 	const lines = content.split("\n");
 	let userId = "unknown";
 	let chatId = "unknown";
-	let username: string | undefined;
-	let messageStartIndex = 0;
+	let messageText = "";
+	let foundContent = false;
 
-	for (let i = 0; i < lines.length; i++) {
-		const line = lines[i].trim();
+	for (const line of lines) {
+		const trimmed = line.trim();
 
-		if (line.startsWith("user_id:")) {
-			userId = line.replace("user_id:", "").trim();
-		} else if (line.startsWith("chat_id:")) {
-			chatId = line.replace("chat_id:", "").trim();
-		} else if (line.startsWith("username:")) {
-			username = line.replace("username:", "").trim();
-		} else if (line === "" && i > 0) {
-			// Empty line marks end of header
-			messageStartIndex = i + 1;
-			break;
+		if (trimmed.startsWith("user_id:")) {
+			userId = trimmed.replace("user_id:", "").trim();
+		} else if (trimmed.startsWith("chat_id:")) {
+			chatId = trimmed.replace("chat_id:", "").trim();
+		} else if (trimmed.startsWith("content:")) {
+			messageText = trimmed.replace("content:", "").trim();
+			foundContent = true;
 		}
 	}
 
-	const messageText = lines.slice(messageStartIndex).join("\n").trim();
+	// Fallback: if no content: field found, use blank-line separator format
+	if (!foundContent) {
+		let messageStartIndex = 0;
+		for (let i = 0; i < lines.length; i++) {
+			if (lines[i].trim() === "" && i > 0) {
+				messageStartIndex = i + 1;
+				break;
+			}
+		}
+		messageText = lines.slice(messageStartIndex).join("\n").trim();
+	}
 
-	return { userId, chatId, username, messageText };
+	return { userId, chatId, messageText };
 }
 
 /**
@@ -79,24 +85,43 @@ const BOT_COMMANDS = [
  * Register bot commands with Telegram API
  */
 async function registerBotCommands(botToken: string): Promise<void> {
+	const api = `https://api.telegram.org/bot${botToken}`;
+	const headers = { "Content-Type": "application/json" };
+	const scopes = [
+		{ type: "default" },
+		{ type: "all_private_chats" },
+		{ type: "all_group_chats" },
+	];
 	try {
-		const response = await fetch(
-			`https://api.telegram.org/bot${botToken}/setMyCommands`,
-			{
+		// Delete commands at all scopes to clear stale cache
+		for (const scope of scopes) {
+			await fetch(`${api}/deleteMyCommands`, {
 				method: "POST",
-				headers: { "Content-Type": "application/json" },
-				body: JSON.stringify({ commands: BOT_COMMANDS }),
-			},
-		);
-		const result = (await response.json()) as {
-			ok: boolean;
-			description?: string;
-		};
-		if (result.ok) {
-			log.info("Bot commands registered with Telegram");
-		} else {
-			log.warn(`Failed to register commands: ${result.description}`);
+				headers,
+				body: JSON.stringify({ scope }),
+			});
 		}
+
+		// Set commands at all scopes
+		for (const scope of scopes) {
+			const response = await fetch(`${api}/setMyCommands`, {
+				method: "POST",
+				headers,
+				body: JSON.stringify({ commands: BOT_COMMANDS, scope }),
+			});
+			const result = (await response.json()) as {
+				ok: boolean;
+				description?: string;
+			};
+			if (!result.ok) {
+				log.warn(
+					`Failed to register commands for scope ${scope.type}: ${result.description}`,
+				);
+			}
+		}
+		log.info(
+			`Registered ${BOT_COMMANDS.length} bot commands: ${BOT_COMMANDS.map((c) => `/${c.command}`).join(", ")}`,
+		);
 	} catch (error) {
 		log.warn(`Could not register bot commands: ${error}`);
 	}
@@ -105,11 +130,7 @@ async function registerBotCommands(botToken: string): Promise<void> {
 /**
  * Command handlers
  */
-type CommandHandler = (
-	chatId: string,
-	userId: string,
-	username?: string,
-) => Promise<string>;
+type CommandHandler = (chatId: string, userId: string) => Promise<string>;
 
 /**
  * Generate pairing response for unpaired users
@@ -138,7 +159,7 @@ Code expires in 1 hour.`;
 }
 
 const commands: Record<string, CommandHandler> = {
-	"/start": async (chatId, userId, username) => {
+	"/start": async (chatId, userId) => {
 		const config = getRawConfig();
 
 		// Check if user is already allowed
@@ -154,7 +175,7 @@ Commands:
 		}
 
 		// User needs pairing
-		return getPairingResponse(userId, username, chatId);
+		return getPairingResponse(userId, undefined, chatId);
 	},
 
 	"/new": async (chatId, _userId) => {
@@ -195,9 +216,6 @@ export async function startTelegramBot(): Promise<void> {
 
 	log.info(`Starting ${config.agentName} Telegram bot...`);
 
-	// Register commands with Telegram
-	await registerBotCommands(config.telegramBotToken);
-
 	// Create the agent with Telegram channel context
 	const { runner } = await createClawdAgent({ channel: "telegram" });
 
@@ -205,8 +223,7 @@ export async function startTelegramBot(): Promise<void> {
 	const samplingHandler = createSamplingHandler(
 		async (request: LlmRequest): Promise<string> => {
 			const rawContent = getTextFromRequest(request);
-			const { userId, chatId, username, messageText } =
-				parseTelegramMessage(rawContent);
+			const { userId, chatId, messageText } = parseTelegramMessage(rawContent);
 
 			log.info(
 				`Message from userId=${userId} chatId=${chatId}: "${messageText.slice(0, 50)}..."`,
@@ -215,21 +232,21 @@ export async function startTelegramBot(): Promise<void> {
 			// Check for commands
 			const trimmed = messageText.trim();
 			if (trimmed.startsWith("/")) {
-				const cmd = trimmed.split(" ")[0].toLowerCase();
+				const cmd = trimmed.split(" ")[0].split("@")[0].toLowerCase();
 				const handler = commands[cmd];
 				if (handler) {
-					return await handler(chatId, userId, username);
+					return await handler(chatId, userId);
 				}
 				return `Unknown command: ${cmd}\n\nType /help for available commands.`;
 			}
 
 			// Check pairing for non-command messages
 			if (!isAllowed("telegram", userId)) {
-				return getPairingResponse(userId, username, chatId);
+				return getPairingResponse(userId, undefined, chatId);
 			}
 
 			// Track in session
-			sessionManager.getOrCreate(chatId, userId, username);
+			sessionManager.getOrCreate(chatId, userId);
 			sessionManager.addMessage(chatId, "user", messageText);
 
 			// Get response from agent
@@ -244,6 +261,9 @@ export async function startTelegramBot(): Promise<void> {
 
 	// Initialize Telegram agent with sampling
 	await getTelegramAgent(samplingHandler);
+
+	// Register commands after MCP init so they aren't overwritten
+	await registerBotCommands(config.telegramBotToken);
 
 	log.info(`${config.agentName} is now listening on Telegram`);
 	log.info("DM your bot to start chatting. Press Ctrl+C to stop");
