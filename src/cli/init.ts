@@ -243,6 +243,7 @@ async function collectConfig(): Promise<Config | null> {
 					"git log",
 					"git diff",
 					"git branch",
+					"gh",
 				],
 			},
 		},

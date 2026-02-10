@@ -177,7 +177,14 @@ Tool names are case-sensitive. Call tools exactly as listed.
 - \`create_directory\`: Create new directories in the workspace
 - \`move_file\`: Move or rename files/directories in the workspace
 
-You have FULL read/write access to the workspace directory. Use these tools to manage skills, user files, and any workspace content.`;
+You have FULL read/write access to the workspace directory. Use these tools to manage skills, user files, and any workspace content.
+
+**Shell Tool:**
+- \`exec_shell\`: Execute shell commands. Only allowlisted command prefixes are permitted (e.g. \`git log\`, \`git status\`, \`git diff\`, \`git branch\`, \`ls\`, \`ps\`, \`date\`, \`gh\`).
+  - Extra flags/arguments ARE allowed: \`git log --author=Marvel --since=yesterday --oneline\` works because \`git log\` is allowlisted.
+  - Avoid shell metacharacters (\`; & | $ !\`). Use simple commands without pipes or chaining.
+  - For dates with spaces, use dotted format: \`--since=2.days.ago\` instead of \`--since="2 days ago"\`.
+  - \`gh\` (GitHub CLI) is available for GitHub API queries: PRs, issues, commits, etc.`;
 }
 
 /**
