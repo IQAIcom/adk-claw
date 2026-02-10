@@ -102,6 +102,10 @@ class SessionManager {
 			if (freshSession) {
 				await this.memoryService.addSessionToMemory(freshSession);
 			}
+		} else {
+			console.warn(
+				"[SessionManager] Memory dependencies not set — session not saved to memory",
+			);
 		}
 
 		// Generate summary
