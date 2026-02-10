@@ -10,6 +10,10 @@ import {
 	RecallMemoryTool,
 	WriteMemoryTool,
 } from "@iqai/adk";
+
+/** Number of relevant memories to auto-inject into agent context */
+const PRELOAD_MEMORY_COUNT = 5;
+
 import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
 import { createMemoryService } from "../memory/index.js";
@@ -93,7 +97,7 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 			new RecallMemoryTool(),
 			new WriteMemoryTool(),
 			new ForgetMemoryTool(),
-			new PreloadMemoryTool(5),
+			new PreloadMemoryTool(PRELOAD_MEMORY_COUNT),
 			...scheduleTools,
 			...shellTools,
 			...fileSystemTools,
