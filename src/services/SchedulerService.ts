@@ -96,9 +96,12 @@ export async function broadcastToTelegram(
 
 	const message = `📋 Scheduled: ${jobId}\n\n${responseText}`;
 
-	for (const user of allowedUsers) {
-		await sendTelegramMessage(config.telegramBotToken, user.userId, message);
-	}
+	// Send to all users in parallel for better scalability
+	await Promise.all(
+		allowedUsers.map((user) =>
+			sendTelegramMessage(config.telegramBotToken, user.userId, message),
+		),
+	);
 
 	log.info(`Job ${jobId} result sent to ${allowedUsers.length} user(s)`);
 }
