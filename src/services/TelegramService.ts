@@ -223,9 +223,15 @@ export async function startTelegramBot(): Promise<void> {
 	log.info(`Starting ${config.agentName} Telegram bot...`);
 
 	// Create the agent with Telegram channel context
-	const { runner, sessionService, session } = await createClawdAgent({
-		channel: "telegram",
-	});
+	const { runner, sessionService, session, memoryService } =
+		await createClawdAgent({
+			channel: "telegram",
+		});
+
+	// Wire memory service into session manager for /new command
+	if (memoryService) {
+		sessionManager.setDeps(memoryService, sessionService, session);
+	}
 
 	// Create sampling handler with command detection
 	const samplingHandler = createSamplingHandler(
