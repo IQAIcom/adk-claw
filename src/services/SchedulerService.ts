@@ -12,6 +12,8 @@ import { getAllowlist } from "../lib/pairing.js";
 const log = createLogger("Scheduler");
 
 let schedulerInstance: AgentScheduler | null = null;
+let sessionServiceInstance: BaseSessionService | null = null;
+let appNameInstance: string | null = null;
 
 const SCHEDULED_TASK_PREFIX = `[SCHEDULED TASK] This is an automated scheduled execution. Your response will be automatically delivered to the user via Telegram. Do NOT mention that you lack Telegram tools or ask how to deliver the message — just generate the content directly.\n\nTask: `;
 
@@ -164,6 +166,8 @@ export async function initScheduler(
 
 	scheduler.start();
 	schedulerInstance = scheduler;
+	sessionServiceInstance = sessionService;
+	appNameInstance = appName;
 
 	log.info(
 		`Scheduler started with ${scheduledCount} enabled / ${config.cronJobs.length} total job(s)`,
@@ -172,13 +176,34 @@ export async function initScheduler(
 }
 
 /**
- * Stop the scheduler gracefully
+ * Stop the scheduler gracefully and clean up sessions
  */
 export async function stopScheduler(): Promise<void> {
 	if (schedulerInstance) {
 		log.info("Stopping scheduler...");
 		await schedulerInstance.stop();
+
+		// Clean up scheduled job sessions to prevent memory leak
+		if (sessionServiceInstance && appNameInstance) {
+			const jobIds = schedulerInstance.getJobIds();
+			for (const jobId of jobIds) {
+				const sessionId = `scheduled-${jobId}`;
+				try {
+					await sessionServiceInstance.deleteSession(
+						appNameInstance,
+						"scheduler",
+						sessionId,
+					);
+				} catch (error) {
+					log.warn(`Failed to cleanup session ${sessionId}: ${error}`);
+				}
+			}
+			log.info(`Cleaned up ${jobIds.length} scheduled job session(s)`);
+		}
+
 		schedulerInstance = null;
+		sessionServiceInstance = null;
+		appNameInstance = null;
 		log.info("Scheduler stopped");
 	}
 }
