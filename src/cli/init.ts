@@ -302,22 +302,10 @@ function setupWorkspace(agentName: string) {
 		}
 	}
 
-	// Create memory directory and files
+	// Create memory directory — ADK MemoryService creates files automatically
 	const memoryDir = join(WORKSPACE_PATH, "memory");
 	if (!existsSync(memoryDir)) {
 		mkdirSync(memoryDir, { recursive: true });
-	}
-
-	const memoryFiles = ["facts.md", "context.md", "preferences.md"];
-	for (const file of memoryFiles) {
-		const srcPath = join(TEMPLATES_DIR, "workspace/memory", file);
-		const destPath = join(memoryDir, file);
-
-		if (existsSync(srcPath)) {
-			let content = readFileSync(srcPath, "utf-8");
-			content = content.replace(/\{\{CREATED_DATE\}\}/g, now);
-			writeFileSync(destPath, content);
-		}
 	}
 
 	// Create skills directory
