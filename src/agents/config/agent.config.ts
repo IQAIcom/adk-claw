@@ -163,10 +163,10 @@ function buildToolsSection(): string {
 Tool names are case-sensitive. Call tools exactly as listed.
 
 **Memory Tools:**
-- \`read_memory\`: Read from facts, preferences, context, or recent_conversations
-- \`write_memory\`: Write to facts, preferences, or context (append/update/replace)
-- \`search_memory\`: Search across all memory for relevant information
-- \`get_conversations\`: Retrieve recent conversation history
+- \`recall_memory\`: Search memories by query. Uses semantic search (embeddings) + keyword matching. Returns relevant memories with summaries, key facts, and entities.
+- \`write_memory\`: Explicitly store a memory. Accepts \`content\` (string), optional \`category\` (e.g. "facts", "preferences", "context"), and optional \`keyFacts\` (string array). Use categories to organize memories.
+- \`forget_memory\`: Delete memories by query or IDs. Requires \`confirmDelete: true\`.
+- Relevant memories are also **auto-preloaded** into context at the start of each request.
 
 **Workspace File Tools:**
 - \`read_file\`: Read any file in the workspace directory
