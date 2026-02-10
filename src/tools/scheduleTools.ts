@@ -18,6 +18,25 @@ import {
 
 const log = createLogger("ScheduleTools");
 
+/** Maximum number of scheduled jobs allowed */
+const MAX_JOBS = 50;
+
+/**
+ * Validate cron expression format (basic validation)
+ * Checks for 5 or 6 field cron pattern
+ */
+function isValidCron(expression: string): boolean {
+	const parts = expression.trim().split(/\s+/);
+	if (parts.length < 5 || parts.length > 6) {
+		return false;
+	}
+
+	// All parts must match basic cron field pattern or be * or ?
+	return parts.every(
+		(part) => part === "*" || /^[0-9\-,/]+$/.test(part) || part === "?",
+	);
+}
+
 /**
  * Lazy-bound dependencies set after scheduler initialization
  */
@@ -77,6 +96,22 @@ const addScheduleTool = createTool({
 
 		if (!cron && !intervalMs) {
 			return { success: false, error: "Either cron or intervalMs is required" };
+		}
+
+		// Validate cron expression if provided
+		if (cron && !isValidCron(cron)) {
+			return {
+				success: false,
+				error: `Invalid cron expression: '${cron}'. Expected format: "minute hour day month weekday" (e.g., "0 9 * * *" for daily at 9 AM)`,
+			};
+		}
+
+		// Check job count limit
+		if (scheduler.getJobIds().length >= MAX_JOBS) {
+			return {
+				success: false,
+				error: `Maximum job limit reached (${MAX_JOBS} jobs). Remove some jobs before adding new ones.`,
+			};
 		}
 
 		// Check for duplicate
