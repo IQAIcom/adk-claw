@@ -3,15 +3,20 @@
  * Integrates OpenRouter with ADK-TS and Memory System
  */
 
-import { AgentBuilder } from "@iqai/adk";
+import {
+	AgentBuilder,
+	ForgetMemoryTool,
+	PreloadMemoryTool,
+	RecallMemoryTool,
+	WriteMemoryTool,
+} from "@iqai/adk";
 import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
-import { getMemoryService } from "../memory/index.js";
+import { createMemoryService } from "../memory/index.js";
 import { buildSkillsPrompt } from "../skills/SkillService.js";
 import {
 	getFileSystemTools,
 	loadPrivateTools,
-	memoryTools,
 	scheduleTools,
 	shellTools,
 } from "../tools/index.js";
@@ -45,15 +50,12 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 	// Load workspace configuration
 	const config = await loadWorkspaceConfig(appConfig.workspacePath);
 
-	// Initialize memory service with workspace path
-	const memoryServiceOld = getMemoryService({
+	// Create ADK memory service
+	const memoryService = createMemoryService({
 		workspacePath: appConfig.workspacePath,
-		maxFileLines: 500,
-		summaryThreshold: 100,
+		apiKey: appConfig.apiKey,
+		model: appConfig.model,
 	});
-
-	// Ensure memory directories exist
-	await memoryServiceOld.ensureDirectories();
 
 	// Build runtime info for system prompt
 	const runtime: RuntimeInfo = {
@@ -76,15 +78,22 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 	// Get filesystem tools for workspace access
 	const fileSystemTools = await getFileSystemTools();
 
+	const agentName = config.soul.name.toLowerCase();
+
 	// Build with AgentBuilder for runner capabilities
-	return AgentBuilder.create(config.soul.name.toLowerCase())
+	return AgentBuilder.create(agentName)
 		.withDescription(
 			`${config.soul.name} - Personal AI Assistant with persistent memory`,
 		)
 		.withInstruction(systemPrompt)
 		.withModel(openrouter(appConfig.model))
+		.withMemory(memoryService)
+		.withQuickSession({ userId: "user", appName: agentName })
 		.withTools(
-			...memoryTools,
+			new RecallMemoryTool(),
+			new WriteMemoryTool(),
+			new ForgetMemoryTool(),
+			new PreloadMemoryTool(5),
 			...scheduleTools,
 			...shellTools,
 			...fileSystemTools,
