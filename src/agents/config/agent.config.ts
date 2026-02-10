@@ -95,7 +95,7 @@ function buildInstruction(
 
 ${content}
 
-Remember: Your memory files in the workspace/memory/ directory ARE your memory. Read them at the start of sessions and update them as you learn new information.`;
+Remember: You have persistent memory powered by semantic search. Relevant memories are auto-preloaded into your context. Use write_memory to save important information and recall_memory to search for specifics.`;
 }
 
 /**
