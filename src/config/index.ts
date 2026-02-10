@@ -45,6 +45,13 @@ const configFileSchema = z.object({
 			})
 			.optional()
 			.default({ enabled: false, userToken: "" }),
+		github: z
+			.object({
+				enabled: z.boolean(),
+				token: z.string(),
+			})
+			.optional()
+			.default({ enabled: false, token: "" }),
 	}),
 	tools: z.object({
 		fileSystem: z.object({
@@ -96,6 +103,10 @@ export interface AppConfig {
 	discordEnabled: boolean;
 	discordUserToken: string;
 
+	// GitHub
+	githubEnabled: boolean;
+	githubToken: string;
+
 	// Features
 	memoryEnabled: boolean;
 	skillsEnabled: boolean;
@@ -144,6 +155,10 @@ function toAppConfig(file: ConfigFile): AppConfig {
 		// Discord
 		discordEnabled: file.channels.discord?.enabled ?? false,
 		discordUserToken: file.channels.discord?.userToken ?? "",
+
+		// GitHub
+		githubEnabled: file.channels.github?.enabled ?? false,
+		githubToken: file.channels.github?.token ?? "",
 
 		// Features
 		memoryEnabled: file.memory.enabled,
