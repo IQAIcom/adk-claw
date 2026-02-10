@@ -13,6 +13,12 @@ import { getTelegramAgent } from "../agents/telegram-agent/agent.js";
 import { getConfig, getRawConfig } from "../config/index.js";
 import { createLogger } from "../lib/logger.js";
 import { createPendingPair, isAllowed } from "../lib/pairing.js";
+import { setSchedulerDeps } from "../tools/scheduleTools.js";
+import {
+	broadcastToTelegram,
+	initScheduler,
+	stopScheduler,
+} from "./SchedulerService.js";
 import { sessionManager } from "./SessionManager.js";
 
 const log = createLogger("Telegram");
@@ -217,7 +223,9 @@ export async function startTelegramBot(): Promise<void> {
 	log.info(`Starting ${config.agentName} Telegram bot...`);
 
 	// Create the agent with Telegram channel context
-	const { runner } = await createClawdAgent({ channel: "telegram" });
+	const { runner, sessionService, session } = await createClawdAgent({
+		channel: "telegram",
+	});
 
 	// Create sampling handler with command detection
 	const samplingHandler = createSamplingHandler(
@@ -265,6 +273,22 @@ export async function startTelegramBot(): Promise<void> {
 	// Register commands after MCP init so they aren't overwritten
 	await registerBotCommands(config.telegramBotToken);
 
+	// Initialize scheduler with the same runner
+	const scheduler = await initScheduler(
+		runner,
+		sessionService,
+		session.appName,
+	);
+
+	// Bind scheduler deps so schedule tools can dynamically manage jobs
+	setSchedulerDeps({
+		scheduler,
+		runner,
+		sessionService,
+		appName: session.appName,
+		broadcastToTelegram,
+	});
+
 	log.info(`${config.agentName} is now listening on Telegram`);
 	log.info("DM your bot to start chatting. Press Ctrl+C to stop");
 
@@ -276,15 +300,14 @@ export async function startTelegramBot(): Promise<void> {
  * Keep the process alive
  */
 async function keepAlive(): Promise<void> {
-	process.on("SIGINT", () => {
-		log.info("Shutting down (SIGINT)...");
+	const shutdown = async (signal: string) => {
+		log.info(`Shutting down (${signal})...`);
+		await stopScheduler();
 		process.exit(0);
-	});
+	};
 
-	process.on("SIGTERM", () => {
-		log.info("Shutting down (SIGTERM)...");
-		process.exit(0);
-	});
+	process.on("SIGINT", () => shutdown("SIGINT"));
+	process.on("SIGTERM", () => shutdown("SIGTERM"));
 
 	await new Promise(() => {
 		setInterval(() => {}, 1000);

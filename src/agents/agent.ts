@@ -12,6 +12,7 @@ import {
 	getFileSystemTools,
 	loadPrivateTools,
 	memoryTools,
+	scheduleTools,
 	shellTools,
 } from "../tools/index.js";
 import type { RuntimeInfo } from "../types/index.js";
@@ -84,6 +85,7 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 		.withModel(openrouter(appConfig.model))
 		.withTools(
 			...memoryTools,
+			...scheduleTools,
 			...shellTools,
 			...fileSystemTools,
 			...privateTools,

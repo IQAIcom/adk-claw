@@ -9,6 +9,17 @@ import { z } from "zod";
 
 const CONFIG_PATH = join(process.cwd(), ".adk-claw", "config.json");
 
+const cronJobSchema = z.object({
+	id: z.string(),
+	cron: z.string().optional(),
+	intervalMs: z.number().optional(),
+	input: z.string(),
+	enabled: z.boolean().optional().default(true),
+	maxExecutions: z.number().optional(),
+});
+
+export type CronJobConfig = z.infer<typeof cronJobSchema>;
+
 /**
  * Config file schema matching what CLI generates
  */
@@ -74,7 +85,7 @@ const configFileSchema = z.object({
 	}),
 	cron: z.object({
 		enabled: z.boolean(),
-		jobs: z.array(z.unknown()),
+		jobs: z.array(cronJobSchema),
 	}),
 });
 
@@ -111,6 +122,7 @@ export interface AppConfig {
 	memoryEnabled: boolean;
 	skillsEnabled: boolean;
 	cronEnabled: boolean;
+	cronJobs: CronJobConfig[];
 }
 
 /**
@@ -164,6 +176,7 @@ function toAppConfig(file: ConfigFile): AppConfig {
 		memoryEnabled: file.memory.enabled,
 		skillsEnabled: file.skills.enabled,
 		cronEnabled: file.cron.enabled,
+		cronJobs: file.cron.jobs,
 	};
 }
 

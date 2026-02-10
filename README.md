@@ -148,6 +148,57 @@ Unauthorized users can't chat with your bot. The flow:
 
 Pairing data is stored in `.adk-claw/credentials/`.
 
+### Scheduled Tasks
+
+The agent can manage its own scheduled/recurring tasks using cron expressions or fixed intervals. All scheduled job results are automatically broadcast to paired Telegram users.
+
+**Schedule Tools:**
+
+| Tool | Description |
+|------|-------------|
+| `add_schedule` | Create a recurring task with cron or interval |
+| `remove_schedule` | Delete a scheduled task by ID |
+| `list_schedules` | View all schedules with status and next run time |
+| `toggle_schedule` | Pause or resume a scheduled task |
+
+**Examples:**
+
+```bash
+# Daily morning briefing at 9 AM
+"Add a schedule with ID 'morning-briefing', cron '0 9 * * *',
+ input 'Provide a brief summary of today's weather and top news'"
+
+# Check disk space every 6 hours
+"Add a schedule with ID 'disk-check', intervalMs 21600000,
+ input 'Check disk usage with df -h and warn if any partition is over 80%'"
+
+# One-off reminder
+"Add a schedule with ID 'meeting-reminder', cron '0 14 * * 5',
+ maxExecutions 1, input 'Remind me about the team meeting at 2 PM'"
+```
+
+**Cron Expression Format:**
+
+```
+* * * * *
+│ │ │ │ └─ Day of week (0-6, 0=Sunday)
+│ │ │ └─── Month (1-12)
+│ │ └───── Day of month (1-31)
+│ └─────── Hour (0-23)
+└───────── Minute (0-59)
+```
+
+Common patterns:
+- `0 9 * * *` - Daily at 9 AM
+- `*/15 * * * *` - Every 15 minutes
+- `0 0 * * 0` - Weekly on Sunday at midnight
+- `0 8 * * 1-5` - Weekdays at 8 AM
+
+**Limits:**
+- Maximum 50 scheduled jobs
+- Jobs persist across restarts via `config.json`
+- Sessions are cleaned up on shutdown to prevent memory leaks
+
 ### Shell Tools
 
 The agent can run shell commands via the `exec_shell` tool, restricted to an allowlist:

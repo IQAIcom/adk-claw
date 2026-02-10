@@ -47,7 +47,7 @@
 	"homepage": "https://github.com/IQAIcom/adk-claw#readme",
 	"dependencies": {
 		"@clack/prompts": "^1.0.0",
-		"@iqai/adk": "0.6.6",
+		"@iqai/adk": "0.7.0",
 		"@openrouter/ai-sdk-provider": "^1.5.4",
 		"dotenv": "^17.2.3",
 		"gray-matter": "^4.0.3",
