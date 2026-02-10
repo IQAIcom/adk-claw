@@ -15,7 +15,8 @@ import { pathToFileURL } from "node:url";
 import type { BaseTool } from "@iqai/adk";
 
 export async function loadPrivateTools(): Promise<BaseTool[]> {
-	// Resolve private tools dir relative to this file's compiled location (dist/tools/)
+	// Resolve private tools dir relative to this file's location
+	// Works in both dev mode (src/tools/) and built mode (dist/tools/)
 	const __dirname = new URL(".", import.meta.url).pathname;
 	const privateDir = join(__dirname, "private");
 
@@ -24,7 +25,10 @@ export async function loadPrivateTools(): Promise<BaseTool[]> {
 	}
 
 	const files = readdirSync(privateDir).filter(
-		(f) => f.endsWith(".js") && !f.startsWith("_"),
+		(f) =>
+			(f.endsWith(".js") || f.endsWith(".ts")) &&
+			!f.endsWith(".d.ts") &&
+			!f.startsWith("_"),
 	);
 
 	const allTools: BaseTool[] = [];
