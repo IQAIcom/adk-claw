@@ -197,20 +197,18 @@ Keep narration brief and value-dense; avoid repeating obvious steps.`;
 function buildMemorySection(): string {
 	return `## Memory System
 
-You have access to a persistent memory system. USE IT ACTIVELY:
+You have access to a persistent memory system with semantic search. USE IT ACTIVELY:
 
 **Memory Guidelines:**
-1. At the START of conversations, read relevant memory (facts, preferences, context)
-2. When you learn something new about the user, SAVE it to facts or preferences
-3. Update context when the user's current focus changes
-4. Search memory when you need to recall something specific
-5. Your memory persists across sessions - use it to build continuity
-
-**Memory Files:**
-- \`facts\`: Long-term facts about the user and world
-- \`preferences\`: User preferences and settings
-- \`context\`: Current focus, active projects, state
-- \`recent_conversations\`: Past chat history (read-only)`;
+1. Relevant memories are **auto-preloaded** into your context — you don't need to manually recall at session start
+2. When you learn something new about the user, SAVE it with \`write_memory\` using an appropriate \`category\`:
+   - \`"facts"\`: Long-term facts about the user and world
+   - \`"preferences"\`: User preferences and settings
+   - \`"context"\`: Current focus, active projects, state
+3. Include \`keyFacts\` array when writing memories to improve future recall
+4. Use \`recall_memory\` to search for specific information when needed
+5. Your memory persists across sessions — use it to build continuity
+6. Sessions are automatically saved to memory when ended`;
 }
 
 /**
