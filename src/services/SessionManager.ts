@@ -3,7 +3,11 @@
  * Handles per-chat session state and memory persistence
  */
 
-import { getMemoryService } from "../memory/index.js";
+import type {
+	Session as AdkSession,
+	BaseSessionService,
+	MemoryService,
+} from "@iqai/adk";
 
 interface Message {
 	role: "user" | "assistant";
@@ -21,6 +25,22 @@ interface Session {
 
 class SessionManager {
 	private sessions = new Map<string, Session>();
+	private memoryService?: MemoryService;
+	private sessionService?: BaseSessionService;
+	private adkSession?: AdkSession;
+
+	/**
+	 * Set dependencies after agent creation
+	 */
+	setDeps(
+		memoryService: MemoryService,
+		sessionService: BaseSessionService,
+		adkSession: AdkSession,
+	): void {
+		this.memoryService = memoryService;
+		this.sessionService = sessionService;
+		this.adkSession = adkSession;
+	}
 
 	/**
 	 * Get or create a session for a chat
@@ -72,25 +92,26 @@ class SessionManager {
 			return "No conversation to save.";
 		}
 
-		const memory = getMemoryService();
-
-		// Save each message to conversation log
-		for (const msg of session.history) {
-			await memory.addConversation({
-				role: msg.role,
-				content: msg.content,
-				timestamp: msg.timestamp,
-			});
+		// Fetch fresh session from session service (has events populated by runner)
+		if (this.memoryService && this.sessionService && this.adkSession) {
+			const freshSession = await this.sessionService.getSession(
+				this.adkSession.appName,
+				this.adkSession.userId,
+				this.adkSession.id,
+			);
+			if (freshSession) {
+				await this.memoryService.addSessionToMemory(freshSession);
+			}
+		} else {
+			console.warn(
+				"[SessionManager] Memory dependencies not set — session not saved to memory",
+			);
 		}
 
 		// Generate summary
 		const messageCount = session.history.length;
 		const duration = this.formatDuration(session.startedAt);
 		const summary = `${messageCount} messages over ${duration}`;
-
-		// Save summary to context
-		const contextEntry = `Telegram session ended: ${summary}`;
-		await memory.writeMemoryFile("context", contextEntry, "append");
 
 		// Reset session
 		this.reset(chatId);

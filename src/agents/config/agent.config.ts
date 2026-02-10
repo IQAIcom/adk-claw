@@ -95,7 +95,7 @@ function buildInstruction(
 
 ${content}
 
-Remember: Your memory files in the workspace/memory/ directory ARE your memory. Read them at the start of sessions and update them as you learn new information.`;
+Remember: You have persistent memory powered by semantic search. Relevant memories are auto-preloaded into your context. Use write_memory to save important information and recall_memory to search for specifics.`;
 }
 
 /**
@@ -163,10 +163,10 @@ function buildToolsSection(): string {
 Tool names are case-sensitive. Call tools exactly as listed.
 
 **Memory Tools:**
-- \`read_memory\`: Read from facts, preferences, context, or recent_conversations
-- \`write_memory\`: Write to facts, preferences, or context (append/update/replace)
-- \`search_memory\`: Search across all memory for relevant information
-- \`get_conversations\`: Retrieve recent conversation history
+- \`recall_memory\`: Search memories by query. Uses semantic search (embeddings) + keyword matching. Returns relevant memories with summaries, key facts, and entities.
+- \`write_memory\`: Explicitly store a memory. Accepts \`content\` (string), optional \`category\` (e.g. "facts", "preferences", "context"), and optional \`keyFacts\` (string array). Use categories to organize memories.
+- \`forget_memory\`: Delete memories by query or IDs. Requires \`confirmDelete: true\`.
+- Relevant memories are also **auto-preloaded** into context at the start of each request.
 
 **Workspace File Tools:**
 - \`read_file\`: Read any file in the workspace directory
@@ -177,7 +177,14 @@ Tool names are case-sensitive. Call tools exactly as listed.
 - \`create_directory\`: Create new directories in the workspace
 - \`move_file\`: Move or rename files/directories in the workspace
 
-You have FULL read/write access to the workspace directory. Use these tools to manage skills, user files, and any workspace content.`;
+You have FULL read/write access to the workspace directory. Use these tools to manage skills, user files, and any workspace content.
+
+**Shell Tool:**
+- \`exec_shell\`: Execute shell commands. Only allowlisted command prefixes are permitted (e.g. \`git log\`, \`git status\`, \`git diff\`, \`git branch\`, \`ls\`, \`ps\`, \`date\`, \`gh\`).
+  - Extra flags/arguments ARE allowed: \`git log --author=Marvel --since=yesterday --oneline\` works because \`git log\` is allowlisted.
+  - Avoid shell metacharacters (\`; & | $ !\`). Use simple commands without pipes or chaining.
+  - For dates with spaces, use dotted format: \`--since=2.days.ago\` instead of \`--since="2 days ago"\`.
+  - \`gh\` (GitHub CLI) is available for GitHub API queries: PRs, issues, commits, etc.`;
 }
 
 /**
@@ -197,20 +204,18 @@ Keep narration brief and value-dense; avoid repeating obvious steps.`;
 function buildMemorySection(): string {
 	return `## Memory System
 
-You have access to a persistent memory system. USE IT ACTIVELY:
+You have access to a persistent memory system with semantic search. USE IT ACTIVELY:
 
 **Memory Guidelines:**
-1. At the START of conversations, read relevant memory (facts, preferences, context)
-2. When you learn something new about the user, SAVE it to facts or preferences
-3. Update context when the user's current focus changes
-4. Search memory when you need to recall something specific
-5. Your memory persists across sessions - use it to build continuity
-
-**Memory Files:**
-- \`facts\`: Long-term facts about the user and world
-- \`preferences\`: User preferences and settings
-- \`context\`: Current focus, active projects, state
-- \`recent_conversations\`: Past chat history (read-only)`;
+1. Relevant memories are **auto-preloaded** into your context — you don't need to manually recall at session start
+2. When you learn something new about the user, SAVE it with \`write_memory\` using an appropriate \`category\`:
+   - \`"facts"\`: Long-term facts about the user and world
+   - \`"preferences"\`: User preferences and settings
+   - \`"context"\`: Current focus, active projects, state
+3. Include \`keyFacts\` array when writing memories to improve future recall
+4. Use \`recall_memory\` to search for specific information when needed
+5. Your memory persists across sessions — use it to build continuity
+6. Sessions are automatically saved to memory when ended`;
 }
 
 /**

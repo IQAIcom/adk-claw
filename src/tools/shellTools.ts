@@ -30,6 +30,7 @@ const DEFAULT_ALLOWED = [
 	"git log",
 	"git diff",
 	"git branch",
+	"gh",
 ];
 
 /**
