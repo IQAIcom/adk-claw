@@ -8,7 +8,13 @@ import { getConfig } from "../config/index.js";
 import { openrouter } from "../lib/open-router.js";
 import { getMemoryService } from "../memory/index.js";
 import { buildSkillsPrompt } from "../skills/SkillService.js";
-import { memoryTools, scheduleTools, shellTools } from "../tools/index.js";
+import {
+	getFileSystemTools,
+	loadPrivateTools,
+	memoryTools,
+	scheduleTools,
+	shellTools,
+} from "../tools/index.js";
 import type { RuntimeInfo } from "../types/index.js";
 import {
 	buildSystemPrompt,
@@ -64,6 +70,12 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 		systemPrompt += `\n\n${skillsPrompt}`;
 	}
 
+	// Load private (gitignored) tools dynamically
+	const privateTools = await loadPrivateTools();
+
+	// Get filesystem tools for workspace access
+	const fileSystemTools = await getFileSystemTools();
+
 	// Build with AgentBuilder for runner capabilities
 	return AgentBuilder.create(config.soul.name.toLowerCase())
 		.withDescription(
@@ -71,6 +83,12 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 		)
 		.withInstruction(systemPrompt)
 		.withModel(openrouter(appConfig.model))
-		.withTools(...memoryTools, ...scheduleTools, ...shellTools)
+		.withTools(
+			...memoryTools,
+			...scheduleTools,
+			...shellTools,
+			...fileSystemTools,
+			...privateTools,
+		)
 		.build();
 }

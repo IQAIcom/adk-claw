@@ -17,6 +17,7 @@ export const getTelegramMcpTools = async (samplingHandler: SamplingHandler) => {
 		samplingHandler,
 		env: {
 			TELEGRAM_BOT_TOKEN: config.telegramBotToken,
+			SAMPLING_IGNORE_COMMANDS: "",
 		},
 	});
 	const tools = await mcpToolset.getTools();

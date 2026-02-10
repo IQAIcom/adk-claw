@@ -162,10 +162,22 @@ function buildToolsSection(): string {
 
 Tool names are case-sensitive. Call tools exactly as listed.
 
+**Memory Tools:**
 - \`read_memory\`: Read from facts, preferences, context, or recent_conversations
 - \`write_memory\`: Write to facts, preferences, or context (append/update/replace)
 - \`search_memory\`: Search across all memory for relevant information
-- \`get_conversations\`: Retrieve recent conversation history`;
+- \`get_conversations\`: Retrieve recent conversation history
+
+**Workspace File Tools:**
+- \`read_file\`: Read any file in the workspace directory
+- \`write_file\`: Write/create any file in the workspace directory
+- \`list_directory\`: List files and directories in the workspace
+- \`search_files\`: Search for files by name or content in the workspace
+- \`get_file_info\`: Get metadata about files (size, modified date, etc.)
+- \`create_directory\`: Create new directories in the workspace
+- \`move_file\`: Move or rename files/directories in the workspace
+
+You have FULL read/write access to the workspace directory. Use these tools to manage skills, user files, and any workspace content.`;
 }
 
 /**

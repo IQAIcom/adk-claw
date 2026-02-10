@@ -123,3 +123,6 @@ workspace/memory/
 
 # ADK Claw local config (contains secrets)
 .adk-claw/
+
+# Private tools (not for public release)
+src/tools/private/

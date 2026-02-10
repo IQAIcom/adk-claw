@@ -49,6 +49,20 @@ const configFileSchema = z.object({
 			dmPolicy: z.string(),
 			pairedUsers: z.array(z.string()),
 		}),
+		discord: z
+			.object({
+				enabled: z.boolean(),
+				userToken: z.string(),
+			})
+			.optional()
+			.default({ enabled: false, userToken: "" }),
+		github: z
+			.object({
+				enabled: z.boolean(),
+				token: z.string(),
+			})
+			.optional()
+			.default({ enabled: false, token: "" }),
 	}),
 	tools: z.object({
 		fileSystem: z.object({
@@ -96,6 +110,14 @@ export interface AppConfig {
 	telegramEnabled: boolean;
 	telegramBotToken: string;
 
+	// Discord
+	discordEnabled: boolean;
+	discordUserToken: string;
+
+	// GitHub
+	githubEnabled: boolean;
+	githubToken: string;
+
 	// Features
 	memoryEnabled: boolean;
 	skillsEnabled: boolean;
@@ -141,6 +163,14 @@ function toAppConfig(file: ConfigFile): AppConfig {
 		// Telegram
 		telegramEnabled: file.channels.telegram.enabled,
 		telegramBotToken: file.channels.telegram.botToken,
+
+		// Discord
+		discordEnabled: file.channels.discord?.enabled ?? false,
+		discordUserToken: file.channels.discord?.userToken ?? "",
+
+		// GitHub
+		githubEnabled: file.channels.github?.enabled ?? false,
+		githubToken: file.channels.github?.token ?? "",
 
 		// Features
 		memoryEnabled: file.memory.enabled,
