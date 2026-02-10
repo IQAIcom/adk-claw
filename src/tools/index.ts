@@ -1,3 +1,4 @@
+export { getFileSystemTools } from "./fileSystemTools.js";
 export {
 	getConversationsTool,
 	memoryTools,
