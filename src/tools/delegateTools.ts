@@ -10,6 +10,7 @@ import {
 	type BaseTool,
 	createTool,
 	type MemoryService,
+	RunConfig,
 } from "@iqai/adk";
 import { z } from "zod";
 import { createLogger } from "../lib/logger.js";
@@ -18,6 +19,15 @@ const log = createLogger("Delegate");
 
 const toolGroupNames = ["shell", "filesystem", "memory"] as const;
 type ToolGroupName = (typeof toolGroupNames)[number];
+
+/** Max LLM round-trips per subagent to keep delegation fast */
+const MAX_LLM_CALLS = 3;
+
+const SHELL_CONSTRAINTS = `
+Shell tool constraints (exec_shell):
+- Only simple commands are allowed: git status, git log, git diff, git branch, ls, date, gh, etc.
+- Do NOT use shell metacharacters (; & | $ !), pipes, or command chaining.
+- Do NOT use flags like -C for changing directories. Just run commands directly.`;
 
 const taskSchema = z.object({
 	task: z.string().describe("The task/question for the subagent to accomplish"),
@@ -58,11 +68,18 @@ async function runSubagent(
 		resolvedTools.push(...context.toolGroups[group]);
 	}
 
+	// Inject tool-specific constraints into the instruction
+	let fullInstruction = instruction;
+	if (requestedGroups.includes("shell")) {
+		fullInstruction += `\n${SHELL_CONSTRAINTS}`;
+	}
+
 	try {
 		const builder = AgentBuilder.create(agentName)
 			.withDescription(`Subagent handling: ${task.slice(0, 100)}`)
-			.withInstruction(instruction)
+			.withInstruction(fullInstruction)
 			.withModel(context.model)
+			.withRunConfig(new RunConfig({ maxLlmCalls: MAX_LLM_CALLS }))
 			.withQuickSession({ userId: "subagent", appName: agentName })
 			.withTools(...resolvedTools);
 
