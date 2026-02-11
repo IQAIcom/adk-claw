@@ -19,6 +19,7 @@ import { openrouter } from "../lib/open-router.js";
 import { createMemoryService } from "../memory/index.js";
 import { buildSkillsPrompt } from "../skills/SkillService.js";
 import {
+	createDelegateTaskTool,
 	getFileSystemTools,
 	loadPrivateTools,
 	scheduleTools,
@@ -82,6 +83,21 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 	// Get filesystem tools for workspace access
 	const fileSystemTools = await getFileSystemTools();
 
+	// Memory tools shared with subagents (no ForgetMemoryTool for safety)
+	const memoryTools = [new RecallMemoryTool(), new WriteMemoryTool()];
+
+	// Create delegate tool for spawning subagents
+	const model = openrouter(appConfig.model);
+	const delegateTool = createDelegateTaskTool({
+		model,
+		memoryService,
+		toolGroups: {
+			shell: shellTools,
+			filesystem: fileSystemTools,
+			memory: memoryTools,
+		},
+	});
+
 	const agentName = config.soul.name.toLowerCase();
 
 	// Build with AgentBuilder for runner capabilities
@@ -90,18 +106,18 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 			`${config.soul.name} - Personal AI Assistant with persistent memory`,
 		)
 		.withInstruction(systemPrompt)
-		.withModel(openrouter(appConfig.model))
+		.withModel(model)
 		.withMemory(memoryService)
 		.withQuickSession({ userId: "user", appName: agentName })
 		.withTools(
-			new RecallMemoryTool(),
-			new WriteMemoryTool(),
+			...memoryTools,
 			new ForgetMemoryTool(),
 			new PreloadMemoryTool(PRELOAD_MEMORY_COUNT),
 			...scheduleTools,
 			...shellTools,
 			...fileSystemTools,
 			...privateTools,
+			delegateTool,
 		)
 		.build();
 }

@@ -237,6 +237,31 @@ ${parts.join(" | ")}`;
 }
 
 /**
+ * Build the task delegation section
+ */
+function buildDelegateSection(): string {
+	return `## Task Delegation
+
+You can spawn subagents to handle tasks using \`delegate_task\`. Each subagent runs independently with its own instruction and returns results.
+
+**When to delegate:**
+- Research/investigation requiring multiple tool calls
+- Parallel independent tasks (call delegate_task multiple times in one turn)
+- Tasks that benefit from focused, specialized instructions
+
+**Parameters:**
+- \`tasks\`: Array of task objects. All tasks in the array run in parallel. Each task has:
+  - \`task\`: What the subagent should accomplish
+  - \`instruction\`: Role and approach for the subagent (be specific)
+  - \`tools\`: Which tool groups it needs: shell, filesystem, memory
+
+**Tips:**
+- Give clear, focused instructions — subagents work best with specific goals
+- For parallel work, put multiple tasks in the \`tasks\` array — they execute concurrently
+- Subagents cannot see your conversation history — include necessary context in the task`;
+}
+
+/**
  * Build the safety section
  */
 function buildSafetySection(): string {
@@ -266,6 +291,32 @@ function buildSilentReplySection(): string {
 When you have nothing to say (e.g., heartbeat with no alerts), respond with ONLY: ${SILENT_REPLY_TOKEN}
 - It must be your ENTIRE message — nothing else
 - Never append it to an actual response`;
+}
+
+/**
+ * Build Telegram formatting constraints (Telegram-specific)
+ */
+function buildTelegramFormattingSection(channel?: string): string {
+	if (channel !== "telegram") return "";
+
+	return `## Telegram Formatting
+
+Your messages are rendered via Telegram's MarkdownV2. Follow these rules strictly:
+
+**Supported:**
+- *bold* → \\*bold\\*
+- _italic_ → \\_italic\\_
+- \`inline code\` and \`\`\`code blocks\`\`\`
+- [links](url)
+- ~strikethrough~ → \\~strikethrough\\~
+- Bullet lists with - or •
+
+**NOT supported (never use):**
+- Tables (| col | col |) — use bullet lists or plain text instead
+- Headers (# ## ###) — use **bold** lines instead
+- Horizontal rules (---) — use a blank line instead
+- Nested blockquotes
+- HTML tags`;
 }
 
 /**
@@ -311,6 +362,7 @@ export function buildSystemPrompt(
 
 	// Add all sections
 	parts.push(`\n${buildToolsSection()}`);
+	parts.push(`\n${buildDelegateSection()}`);
 	parts.push(`\n${buildToolCallStyleSection()}`);
 	parts.push(`\n${buildMemorySection()}`);
 	parts.push(`\n${buildSafetySection()}`);
@@ -321,6 +373,11 @@ export function buildSystemPrompt(
 	const runtimeSection = buildRuntimeSection(runtime);
 	if (runtimeSection) {
 		parts.push(`\n${runtimeSection}`);
+	}
+
+	const formattingSection = buildTelegramFormattingSection(runtime?.channel);
+	if (formattingSection) {
+		parts.push(`\n${formattingSection}`);
 	}
 
 	const reactionsSection = buildReactionsSection(runtime?.channel);
