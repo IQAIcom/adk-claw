@@ -16,6 +16,7 @@ const cronJobSchema = z.object({
 	input: z.string(),
 	enabled: z.boolean().optional().default(true),
 	maxExecutions: z.number().optional(),
+	executionCount: z.number().optional().default(0),
 });
 
 export type CronJobConfig = z.infer<typeof cronJobSchema>;

@@ -6,6 +6,7 @@
 
 import { AgentScheduler, type BaseSessionService, type Event } from "@iqai/adk";
 import { getConfig } from "../config/index.js";
+import { updateConfig } from "../lib/configWriter.js";
 import { createLogger } from "../lib/logger.js";
 import { getAllowlist } from "../lib/pairing.js";
 
@@ -16,6 +17,43 @@ let sessionServiceInstance: BaseSessionService | null = null;
 let appNameInstance: string | null = null;
 
 const SCHEDULED_TASK_PREFIX = `[SCHEDULED TASK] This is an automated scheduled execution. Your response will be automatically delivered to the user via Telegram. Do NOT mention that you lack Telegram tools or ask how to deliver the message — just generate the content directly.\n\nTask: `;
+
+/**
+ * Persist a job's executionCount to config.json
+ */
+export function persistExecutionCount(jobId: string, count: number): void {
+	try {
+		updateConfig((config) => {
+			const job = config.cron?.jobs?.find(
+				(j: { id: string }) => j.id === jobId,
+			);
+			if (job) {
+				job.executionCount = count;
+			}
+		});
+	} catch (err) {
+		log.warn(`Failed to persist executionCount for ${jobId}: ${err}`);
+	}
+}
+
+/**
+ * Restore executionCount on a scheduled job from config.
+ * Uses the public `jobs` Map on AgentScheduler.
+ */
+function restoreExecutionCount(
+	scheduler: AgentScheduler,
+	jobId: string,
+	count: number,
+): void {
+	if (count <= 0) return;
+	const jobState = (
+		scheduler as unknown as { jobs: Map<string, { executionCount: number }> }
+	).jobs.get(jobId);
+	if (jobState) {
+		jobState.executionCount = count;
+		log.info(`Restored executionCount for ${jobId}: ${count}`);
+	}
+}
 
 /**
  * Wrap a job input with context so the agent knows it's a scheduled task
@@ -148,6 +186,13 @@ export async function initScheduler(
 			},
 			onComplete: async (id, events) => {
 				log.info(`Job completed: ${id} (${events.length} events)`);
+
+				// Persist execution count to survive restarts
+				const jobStatus = scheduler.getJobStatus(id);
+				if (jobStatus) {
+					persistExecutionCount(id, jobStatus.executionCount);
+				}
+
 				const responseText = extractResponseText(events);
 				if (responseText) {
 					await broadcastToTelegram(id, responseText);
@@ -160,9 +205,13 @@ export async function initScheduler(
 			},
 		});
 
+		// Restore executionCount from config so maxExecutions is respected
+		const savedCount = jobConfig.executionCount ?? 0;
+		restoreExecutionCount(scheduler, jobConfig.id, savedCount);
+
 		const status = jobConfig.enabled === false ? "disabled" : "enabled";
 		log.info(
-			`Scheduled job: ${jobConfig.id} (${jobConfig.cron || `${jobConfig.intervalMs}ms`}) [${status}]`,
+			`Scheduled job: ${jobConfig.id} (${jobConfig.cron || `${jobConfig.intervalMs}ms`}) [${status}]${savedCount > 0 ? ` [${savedCount} prior executions]` : ""}`,
 		);
 		if (jobConfig.enabled !== false) scheduledCount++;
 	}

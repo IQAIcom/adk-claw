@@ -13,6 +13,7 @@ import { updateConfig } from "../lib/configWriter.js";
 import { createLogger } from "../lib/logger.js";
 import {
 	extractResponseText,
+	persistExecutionCount,
 	wrapScheduledInput,
 } from "../services/SchedulerService.js";
 
@@ -134,6 +135,7 @@ const addScheduleTool = createTool({
 				...(intervalMs ? { intervalMs } : {}),
 				input,
 				enabled: true,
+				executionCount: 0,
 				...(maxExecutions ? { maxExecutions } : {}),
 			});
 		});
@@ -155,6 +157,13 @@ const addScheduleTool = createTool({
 			onTrigger: (jobId) => log.info(`Job triggered: ${jobId}`),
 			onComplete: async (jobId, events) => {
 				log.info(`Job completed: ${jobId} (${events.length} events)`);
+
+				// Persist execution count to survive restarts
+				const jobStatus = scheduler.getJobStatus(jobId);
+				if (jobStatus) {
+					persistExecutionCount(jobId, jobStatus.executionCount);
+				}
+
 				const text = extractResponseText(events);
 				if (text) {
 					await broadcastToTelegram(jobId, text);
