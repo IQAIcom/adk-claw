@@ -74,6 +74,13 @@ const configFileSchema = z.object({
 			enabled: z.boolean(),
 			allowedCommands: z.array(z.string()),
 		}),
+		remoteFileSystem: z.object({
+			enabled: z.boolean(),
+			sshHost: z.string(),
+			sshKeyPath: z.string(),
+			sshPort: z.number().default(22),
+			allowedPaths: z.array(z.string()),
+		}),
 	}),
 	skills: z.object({
 		enabled: z.boolean(),
