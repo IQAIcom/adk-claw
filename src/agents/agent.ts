@@ -121,6 +121,7 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 			...scheduleTools,
 			...shellTools,
 			...fileSystemTools,
+			...remoteFileSystemTools,
 			...privateTools,
 			delegateTool,
 		)
