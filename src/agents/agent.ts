@@ -21,6 +21,7 @@ import { buildSkillsPrompt } from "../skills/SkillService.js";
 import {
 	createDelegateTaskTool,
 	getFileSystemTools,
+	getRemoteFileSystemTools,
 	loadPrivateTools,
 	scheduleTools,
 	shellTools,
