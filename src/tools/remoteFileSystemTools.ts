@@ -45,6 +45,12 @@ export async function getRemoteFileSystemTools() {
 		debug: getConfig().debug,
 	};
 
+	if (getConfig().debug) {
+		console.log(
+			`[RemoteFileSystemTools] SSH tunnel to ${remoteFsConfig.sshHost}, paths: ${remoteFsConfig.allowedPaths.join(", ")}`,
+		);
+	}
+
 	const mcpToolset = new McpToolset(mcpConfig);
 	return await mcpToolset.getTools();
 }
