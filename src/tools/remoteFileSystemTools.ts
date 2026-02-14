@@ -18,5 +18,19 @@ export async function getRemoteFileSystemTools() {
 		return [];
 	}
 
-	return [];
+	const mcpConfig: McpConfig = {
+		name: "Remote Filesystem MCP Client",
+		description: "Read-only access to files on remote machine via SSH",
+		transport: {
+			mode: "stdio",
+			command: "ssh",
+			args: ["-o", "StrictHostKeyChecking=accept-new"],
+			env: { PATH: process.env.PATH || "" },
+		},
+		retryOptions: { maxRetries: 2, initialDelay: 500 },
+		debug: getConfig().debug,
+	};
+
+	const mcpToolset = new McpToolset(mcpConfig);
+	return await mcpToolset.getTools();
 }
