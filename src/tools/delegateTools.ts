@@ -17,7 +17,12 @@ import { createLogger } from "../lib/logger.js";
 
 const log = createLogger("Delegate");
 
-const toolGroupNames = ["shell", "filesystem", "memory"] as const;
+const toolGroupNames = [
+	"shell",
+	"filesystem",
+	"remoteFilesystem",
+	"memory",
+] as const;
 type ToolGroupName = (typeof toolGroupNames)[number];
 
 /** Max LLM round-trips per subagent to keep delegation fast */
