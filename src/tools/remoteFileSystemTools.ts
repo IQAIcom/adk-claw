@@ -24,7 +24,17 @@ export async function getRemoteFileSystemTools() {
 		transport: {
 			mode: "stdio",
 			command: "ssh",
-			args: ["-o", "StrictHostKeyChecking=accept-new", "-o", "BatchMode=yes"],
+			args: [
+				"-o",
+				"StrictHostKeyChecking=accept-new",
+				"-o",
+				"BatchMode=yes",
+				"-i",
+				remoteFsConfig.sshKeyPath,
+				"-p",
+				String(remoteFsConfig.sshPort),
+				remoteFsConfig.sshHost,
+			],
 			env: { PATH: process.env.PATH || "" },
 		},
 		retryOptions: { maxRetries: 2, initialDelay: 500 },
