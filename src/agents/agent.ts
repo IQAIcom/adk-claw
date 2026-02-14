@@ -84,6 +84,9 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 	// Get filesystem tools for workspace access
 	const fileSystemTools = await getFileSystemTools();
 
+	// Get remote filesystem tools (SSH tunnel, empty array when disabled)
+	const remoteFileSystemTools = await getRemoteFileSystemTools();
+
 	// Memory tools shared with subagents (no ForgetMemoryTool for safety)
 	const memoryTools = [new RecallMemoryTool(), new WriteMemoryTool()];
 
