@@ -43,7 +43,7 @@ const taskSchema = z.object({
 		.array(z.enum(toolGroupNames))
 		.default(["filesystem"])
 		.describe(
-			"Tool groups the subagent needs: shell (exec commands), filesystem (read/write files), memory (recall/write memories)",
+			"Tool groups the subagent needs: shell (exec commands), filesystem (read/write files), remoteFilesystem (read files on remote machine via SSH), memory (recall/write memories)",
 		),
 });
 
