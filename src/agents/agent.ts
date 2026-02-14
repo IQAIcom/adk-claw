@@ -98,6 +98,7 @@ export async function createClawdAgent(options: CreateAgentOptions = {}) {
 		toolGroups: {
 			shell: shellTools,
 			filesystem: fileSystemTools,
+			remoteFilesystem: remoteFileSystemTools,
 			memory: memoryTools,
 		},
 	});
