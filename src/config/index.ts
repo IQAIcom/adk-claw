@@ -135,6 +135,9 @@ export interface AppConfig {
 	githubEnabled: boolean;
 	githubToken: string;
 
+	// Remote Filesystem
+	remoteFileSystemEnabled: boolean;
+
 	// Features
 	memoryEnabled: boolean;
 	skillsEnabled: boolean;
