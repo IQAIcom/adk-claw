@@ -192,6 +192,9 @@ function toAppConfig(file: ConfigFile): AppConfig {
 		githubEnabled: file.channels.github?.enabled ?? false,
 		githubToken: file.channels.github?.token ?? "",
 
+		// Remote Filesystem
+		remoteFileSystemEnabled: file.tools.remoteFileSystem?.enabled ?? false,
+
 		// Features
 		memoryEnabled: file.memory.enabled,
 		skillsEnabled: file.skills.enabled,
