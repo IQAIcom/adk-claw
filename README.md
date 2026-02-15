@@ -94,18 +94,20 @@ adk-claw pairing remove telegram <USER_ID>            # Revoke access
 
 ### Memory System
 
-The agent has persistent memory stored as markdown files with YAML frontmatter. It uses four memory tools:
+The agent has persistent memory powered by `@iqai/adk`'s `MemoryService`. It uses four memory tools:
 
 | Tool | Description |
 |------|-------------|
-| `read_memory` | Read from facts, preferences, context, or recent conversations |
-| `write_memory` | Append, update, or replace entries in memory files |
-| `search_memory` | Search across all memory with relevance scoring |
-| `get_conversations` | Retrieve recent conversation history (default 7 days) |
+| `preload_memory` | Auto-preloads the top 5 relevant memories into context at each request start |
+| `recall_memory` | Semantic + keyword search across all stored memories |
+| `write_memory` | Store a memory with optional `category` (`facts`, `preferences`, `context`) and `keyFacts` array |
+| `forget_memory` | Delete memories by query or IDs (requires explicit `confirmDelete: true`) |
 
-Memory files live in `.adk-claw/workspace/memory/`. Conversations are stored daily (`conversations/YYYY-MM-DD.md`) and automatically archived when they exceed 500 lines.
+Memory is stored in `.adk-claw/workspace/memory/` using `FileStorageProvider` (markdown files with YAML frontmatter, auto-created when the agent writes). Embeddings are generated via OpenRouter (`openai/text-embedding-3-small`) for semantic search.
 
-The agent is instructed to read memory at session start and save new information as it learns about you.
+Sessions are saved to memory when a user runs `/new` in Telegram, which calls `memoryService.addSessionToMemory()` to persist the conversation and generate a summary.
+
+Subagents spawned via `delegate_task` have access to `recall_memory` and `write_memory` only (`forget_memory` is withheld for safety).
 
 ### Skills
 
