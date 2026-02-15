@@ -280,14 +280,7 @@ Commands:
 
 			// Save current session to memory if it has events
 			if (memoryService && currentSession.events.length > 0) {
-				const freshSession = await sessionService.getSession(
-					currentSession.appName,
-					currentSession.userId,
-					currentSession.id,
-				);
-				if (freshSession) {
-					await memoryService.addSessionToMemory(freshSession);
-				}
+				await memoryService.addSessionToMemory(currentSession);
 			}
 
 			// Derive summary from ADK session events
