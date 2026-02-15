@@ -214,10 +214,16 @@ The agent can run shell commands via the `exec_shell` tool, restricted to an all
 
 ```
 cd, ls, pwd, whoami, df, free, ps, uptime, date,
-cat, head, tail, git status, git log, git diff, git branch
+cat, head, tail, git status, git log, git diff, git branch, gh
 ```
 
-Security: commands run via `execFile` (no shell layer), shell metacharacters are blocked, 30s timeout, 1MB output cap. The allowlist is configurable in `config.json` under `tools.scriptRunner.allowedCommands`.
+Supports chaining (`&&`, `||`, `;`) and piping (`|`) — each segment is validated independently against the allowlist.
+
+Security:
+- Simple commands run via `execFile` (no shell layer); chained/piped commands use `sh -c`
+- Dangerous patterns are blocked: command substitution (`$()`, backticks), redirects (`>`, `<`), background (`&`), subshells
+- 30s timeout, 1MB output cap
+- Allowlist is configurable in `config.json` under `tools.scriptRunner.allowedCommands`
 
 ## Project Structure
 
