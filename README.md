@@ -53,14 +53,12 @@ This creates:
 ```
 .adk-claw/
 ├── config.json              # All settings (API keys, model, channels)
+├── credentials/             # Pairing data (auto-created on first pair)
 └── workspace/
     ├── SOUL.md              # Agent personality and instructions
     ├── AGENTS.md            # Workspace context
     ├── USER.md              # User profile
-    ├── memory/
-    │   ├── facts.md         # Long-term facts
-    │   ├── context.md       # Current focus/state
-    │   └── preferences.md   # User preferences
+    ├── memory/              # Memory storage (files auto-created by agent)
     └── skills/              # Installed skills
 ```
 
