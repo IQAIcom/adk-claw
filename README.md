@@ -225,6 +225,34 @@ Security:
 - 30s timeout, 1MB output cap
 - Allowlist is configurable in `config.json` under `tools.scriptRunner.allowedCommands`
 
+### Workspace File Tools
+
+The agent has MCP-based file operations scoped to the `.adk-claw/workspace/` directory:
+
+| Tool | Description |
+|------|-------------|
+| `read_file` | Read any file in workspace |
+| `write_file` | Write or create files |
+| `list_directory` | List files and directories |
+| `search_files` | Search files by name or content |
+| `get_file_info` | Get file metadata (size, modified date) |
+| `create_directory` | Create directories |
+| `move_file` | Move or rename files/directories |
+
+### Task Delegation
+
+The `delegate_task` tool spawns parallel subagents to handle complex tasks:
+
+```
+"Delegate these tasks: research X, summarize Y, update file Z"
+```
+
+Each subtask specifies which tool groups the subagent can access: `shell`, `filesystem`, `memory`. Subagents are limited to 3 LLM calls each and run concurrently.
+
+### Private Tools
+
+Custom tools can be added to `src/tools/private/` (gitignored). The `private-loader` auto-discovers any file exporting a `*Tools` array and loads them into the agent at startup. This lets you extend the agent with personal integrations (Discord, desktop control, etc.) without committing secrets to the repo.
+
 ## Project Structure
 
 ```
