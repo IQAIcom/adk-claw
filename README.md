@@ -290,10 +290,21 @@ templates/
 ## Development
 
 ```bash
-pnpm dev:cli              # Run CLI in dev mode (tsx)
-pnpm dev                  # Run with watch mode
+pnpm dev:cli              # Run CLI in dev mode (tsx src/cli/index.ts)
+pnpm dev:cli start        # Launch bot in dev mode
+pnpm dev                  # Run with file watch (tsx watch src/index.ts)
 pnpm build                # Compile TS + copy templates to dist/
+pnpm cli                  # Run built CLI (node dist/cli/index.js)
+pnpm cli start            # Launch bot from built version
 pnpm lint:fix             # Fix linting issues (Biome)
+```
+
+To register `adk-claw` as a global command without publishing to npm:
+
+```bash
+pnpm build
+pnpm link --global
+adk-claw start            # now works from anywhere
 ```
 
 The build copies `templates/` to `dist/templates/` so the packaged CLI can find them. Template path resolution checks both locations automatically.
