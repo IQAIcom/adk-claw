@@ -14,6 +14,15 @@ Or with a built version:
 
 ```bash
 pnpm build
+pnpm cli init           # run built CLI directly
+pnpm cli start
+```
+
+To use `adk-claw` as a global command (no npm publish needed):
+
+```bash
+pnpm build
+pnpm link --global      # symlinks local build to global bin
 adk-claw init
 adk-claw start
 ```
