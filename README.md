@@ -333,7 +333,9 @@ The build copies `templates/` to `dist/templates/` so the packaged CLI can find 
       "botToken": "...",
       "dmPolicy": "pairing",
       "pairedUsers": []
-    }
+    },
+    "discord": { "enabled": false, "userToken": "..." },  // optional
+    "github": { "enabled": false, "token": "..." }         // optional
   },
   "tools": {
     "fileSystem": { "enabled": true, "allowedPaths": [".adk-claw/workspace"] },
@@ -341,7 +343,12 @@ The build copies `templates/` to `dist/templates/` so the packaged CLI can find 
   },
   "skills": { "enabled": true, "directory": ".adk-claw/workspace/skills", "installed": [] },
   "memory": { "enabled": true, "provider": "native" },
-  "cron": { "enabled": true, "jobs": [] }
+  "cron": {
+    "enabled": true,
+    "jobs": [
+      // Each job: { id, cron?, intervalMs?, input, enabled?, maxExecutions?, executionCount? }
+    ]
+  }
 }
 ```
 
