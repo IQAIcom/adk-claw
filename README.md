@@ -229,18 +229,34 @@ Security:
 
 ```
 src/
-├── cli/           # CLI commands (init, start, skill, pairing)
-├── agents/        # Agent builder and system prompt construction
-│   └── config/    # Workspace config loading, prompt section builders
-├── config/        # config.json loading and helpers
-├── lib/           # Utilities (logger, pairing, OpenRouter, tokens)
-├── memory/        # MarkdownMemoryService - persistent memory
-├── services/      # TelegramService, SessionManager
-├── skills/        # SkillService - fetch, parse, install, prompt building
-├── tools/         # Agent tools (memory, shell)
-└── types/         # TypeScript type definitions
+├── cli/                    # CLI commands
+│   ├── index.ts           # CLI router (init, start, skill, pairing, help, version)
+│   ├── init.ts            # Setup wizard
+│   ├── start.ts           # Launches Telegram bot
+│   ├── skill.ts           # Skill management (add/list/remove)
+│   └── pairing.ts         # User pairing management
+├── agents/                 # Agent creation and configuration
+│   ├── agent.ts           # Main agent factory (createClawdAgent)
+│   ├── config/
+│   │   └── agent.config.ts # System prompt builder, workspace config loader
+│   └── telegram-agent/    # Telegram-specific LlmAgent and MCP tools
+├── config/                 # Config loading, validation (Zod), AppConfig
+├── lib/                    # Utilities (logger, pairing, OpenRouter, tokens)
+├── memory/                 # Memory service factory (FileStorageProvider + embeddings)
+├── services/               # External service integrations
+│   ├── TelegramService.ts # Main Telegram bot with MCP sampling
+│   ├── SessionManager.ts  # Per-chat session tracking
+│   └── SchedulerService.ts # Cron job execution and broadcasting
+├── skills/                 # SkillService - fetch, parse, install from GitHub
+├── tools/                  # Agent tools
+│   ├── shellTools.ts      # Allowlist-based shell execution
+│   ├── fileSystemTools.ts # MCP workspace file operations
+│   ├── scheduleTools.ts   # Dynamic cron job management
+│   ├── delegateTools.ts   # Subagent spawning tool
+│   └── private-loader.ts  # Dynamic loader for gitignored private tools
+└── types/                  # TypeScript type definitions
 templates/
-└── workspace/     # Templates copied during init (SOUL.md, AGENTS.md, etc.)
+└── workspace/              # Templates copied during init (SOUL.md, AGENTS.md, etc.)
 ```
 
 ## Development
