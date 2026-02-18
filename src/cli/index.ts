@@ -1,14 +1,16 @@
 #!/usr/bin/env node
+import { createRequire } from "node:module";
 import dotenv from "dotenv";
 import pc from "picocolors";
 import { init } from "./init.js";
 
 dotenv.config();
 
+const require = createRequire(import.meta.url);
+const { version: VERSION } = require("../../package.json");
+
 const args = process.argv.slice(2);
 const command = args[0];
-
-const VERSION = "0.1.0";
 
 const LOGO = `
 ${pc.magenta("   █████╗ ██████╗ ██╗  ██╗     ██████╗██╗      █████╗ ██╗    ██╗")}
