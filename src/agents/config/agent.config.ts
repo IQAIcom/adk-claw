@@ -6,7 +6,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import matter from "gray-matter";
-import { configExists, getConfig } from "../../config/index.js";
+import { configExists, getConfig, getRawConfig } from "../../config/index.js";
 import { HEARTBEAT_OK, SILENT_REPLY_TOKEN } from "../../lib/tokens.js";
 import { buildSkillsPrompt } from "../../skills/SkillService.js";
 import type {
@@ -184,7 +184,31 @@ You have FULL read/write access to the workspace directory. Use these tools to m
   - Extra flags/arguments ARE allowed: \`git log --author=Marvel --since=yesterday --oneline\` works because \`git log\` is allowlisted.
   - Avoid shell metacharacters (\`; & | $ !\`). Use simple commands without pipes or chaining.
   - For dates with spaces, use dotted format: \`--since=2.days.ago\` instead of \`--since="2 days ago"\`.
-  - \`gh\` (GitHub CLI) is available for GitHub API queries: PRs, issues, commits, etc.`;
+  - \`gh\` (GitHub CLI) is available for GitHub API queries: PRs, issues, commits, etc.
+${buildRemoteFileSystemSection()}`;
+}
+
+/**
+ * Build the remote filesystem tools section (only when enabled)
+ */
+function buildRemoteFileSystemSection(): string {
+	try {
+		const rawConfig = getRawConfig();
+		const remoteFsConfig = rawConfig.tools.remoteFileSystem;
+		if (!remoteFsConfig?.enabled) return "";
+
+		const host = remoteFsConfig.sshHost;
+		const paths = remoteFsConfig.allowedPaths.join(", ");
+
+		return `\n**Remote PC Tools (via SSH to \`${host}\`):**
+- These tools access files on the user's *remote machine* over SSH — they are NOT local workspace tools.
+- Remote host: \`${host}\` | Accessible paths: \`${paths}\`
+- All remote tools are prefixed with \`remote_\`: \`remote_read_file\`, \`remote_write_file\`, \`remote_list_directory\`, \`remote_search_files\`, \`remote_get_file_info\`, \`remote_create_directory\`, \`remote_move_file\`
+- When the user asks about files on "my PC", "my computer", "my desktop", or "remote machine", use these \`remote_*\` tools — NOT the local workspace tools.
+- The remote tools operate on the remote machine's filesystem at the allowed paths listed above.`;
+	} catch {
+		return "";
+	}
 }
 
 /**

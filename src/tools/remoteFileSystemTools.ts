@@ -1,10 +1,14 @@
 /**
  * Remote file system tools for SSH-based access to a remote machine
  * Uses the same @modelcontextprotocol/server-filesystem via SSH stdio tunnel
+ * Tools are prefixed with "remote_" to avoid conflicts with local filesystem tools
  */
 
 import { type McpConfig, McpToolset } from "@iqai/adk";
 import { getConfig, getRawConfig } from "../config/index.js";
+
+/** Prefix applied to all remote filesystem tool names to distinguish from local tools */
+const REMOTE_TOOL_PREFIX = "remote_";
 
 /**
  * Get remote filesystem MCP tools via SSH tunnel
@@ -20,7 +24,7 @@ export async function getRemoteFileSystemTools() {
 
 	const mcpConfig: McpConfig = {
 		name: "Remote Filesystem MCP Client",
-		description: "Read-only access to files on remote machine via SSH",
+		description: "Access to files on remote machine via SSH",
 		transport: {
 			mode: "stdio",
 			command: "ssh",
@@ -52,5 +56,13 @@ export async function getRemoteFileSystemTools() {
 	}
 
 	const mcpToolset = new McpToolset(mcpConfig);
-	return await mcpToolset.getTools();
+	const tools = await mcpToolset.getTools();
+
+	// Prefix tool names with "remote_" to avoid collisions with local filesystem tools
+	for (const tool of tools) {
+		tool.name = `${REMOTE_TOOL_PREFIX}${tool.name}`;
+		tool.description = `[Remote PC] ${tool.description}`;
+	}
+
+	return tools;
 }
