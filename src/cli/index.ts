@@ -23,6 +23,9 @@ async function main() {
 		case "pairing":
 			await import("./pairing.js").then((m) => m.pairingCommand(args.slice(1)));
 			break;
+		case "service":
+			await import("./service.js").then((m) => m.serviceCommand(args.slice(1)));
+			break;
 		case "help":
 		case "--help":
 		case "-h":
@@ -51,6 +54,7 @@ Commands:
   init           Initialize ADK Claw (default)
   start          Start the Telegram bot
   skill <cmd>    Manage skills (add, list, remove)
+  service <cmd>  Manage the systemd user service (install, start, stop, logs, ...)
   pairing <cmd>  Manage user pairing (list, approve, deny, users, remove)
   help           Show this help message
   version        Show version
@@ -61,6 +65,8 @@ Examples:
   adk-claw start                     # Launch Telegram bot
   adk-claw skill add anthropics/skills --skill frontend-design # Install a skill
   adk-claw skill list                # List installed skills
+  adk-claw service install           # Install as a systemd service
+  adk-claw service logs              # Follow live service logs
   adk-claw pairing list telegram     # List pending pairing requests
   adk-claw pairing approve telegram ABC12DEF  # Approve a user
 `);
