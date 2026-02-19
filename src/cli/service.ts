@@ -2,9 +2,9 @@
  * CLI command handlers for systemd user service management
  */
 
-import { execSync, spawn } from "node:child_process";
+import { execFileSync, execSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from "node:fs";
-import { homedir } from "node:os";
+import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
 import * as p from "@clack/prompts";
 import pc from "picocolors";
@@ -23,6 +23,15 @@ const SERVICE_FILE = join(SERVICE_DIR, `${SERVICE_NAME}.service`);
  */
 export async function serviceCommand(args: string[]) {
 	const subcommand = args[0];
+
+	try {
+		execFileSync("which", ["systemctl"], { stdio: "pipe" });
+	} catch {
+		p.log.error(
+			"Service management requires systemd, which was not found on this system.",
+		);
+		process.exit(1);
+	}
 
 	if (!existsSync(CONFIG_PATH)) {
 		p.log.error("ADK Claw is not initialized. Run 'adk-claw init' first.");
@@ -116,12 +125,9 @@ async function installService() {
 
 		// Step 7: enable-linger so service survives SSH logout
 		s.message("Enabling linger...");
-		const username =
-			process.env.USER ||
-			process.env.LOGNAME ||
-			execSync("whoami", { encoding: "utf-8" }).trim();
+		const username = userInfo().username;
 		try {
-			execSync(`loginctl enable-linger ${username}`, { stdio: "pipe" });
+			execFileSync("loginctl", ["enable-linger", username], { stdio: "pipe" });
 		} catch {
 			// Non-fatal — linger may require sudo on some systems
 			p.log.warn(
