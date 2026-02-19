@@ -32,6 +32,7 @@ function printSplash() {
 	console.log(`  ${pc.magenta("init")}      Create a new ADK Claw project`);
 	console.log(`  ${pc.magenta("start")}     Start the AI agent`);
 	console.log(`  ${pc.magenta("skill")}     Manage agent skills`);
+	console.log(`  ${pc.magenta("service")}   Manage the systemd user service`);
 	console.log(`  ${pc.magenta("pairing")}   Manage Telegram user pairing`);
 	console.log();
 	console.log(pc.dim(`  Docs:     https://github.com/IQAIcom/adk-claw`));
@@ -56,6 +57,9 @@ async function main() {
 			break;
 		case "pairing":
 			await import("./pairing.js").then((m) => m.pairingCommand(args.slice(1)));
+			break;
+		case "service":
+			await import("./service.js").then((m) => m.serviceCommand(args.slice(1)));
 			break;
 		case "help":
 		case "--help":
