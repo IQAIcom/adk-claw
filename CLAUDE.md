@@ -35,8 +35,7 @@ adk-claw/
 │       ├── AGENTS.md  # Agent configuration template
 │       ├── SOUL.md    # Agent personality template
 │       ├── USER.md    # User profile template
-│       ├── .gitignore
-│       └── memory/    # Memory file templates
+│       └── .gitignore
 ├── dist/              # Compiled output (includes templates after build)
 └── .adk-claw/         # User's local config (created by init, gitignored)
     ├── config.json    # User configuration (API keys, etc.)
@@ -59,7 +58,7 @@ pnpm lint:fix         # Fix linting issues
 3. Creates `.adk-claw/config.json` with all settings
 4. Copies templates from `templates/workspace/` to `.adk-claw/workspace/`:
    - AGENTS.md, SOUL.md, USER.md (with placeholder replacement)
-   - memory/facts.md, context.md, preferences.md
+   - Creates empty `memory/` and `skills/` directories (ADK MemoryService creates memory files automatically)
 5. Initializes git in workspace
 6. User runs `adk-claw start` to launch the agent
 
@@ -108,7 +107,6 @@ This copies templates to `dist/templates/` so the built CLI can find them.
 ## Known Issues / TODOs
 
 - The `@iqai/adk` package may show warnings about missing CLI files (can be ignored)
-- Memory tools in `src/tools/memoryTools.ts` has uncommitted changes
 
 ## Tips for Future Sessions
 

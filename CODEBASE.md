@@ -145,28 +145,16 @@ Telegram Flow:
 - **Exports**: `startTelegramBot()`
 - **Flow**:
   1. Creates agent with `createClawdAgent({ channel: "telegram" })`
-  2. Wires SessionManager with memory service
-  3. Creates sampling handler that:
+  2. Creates sampling handler that:
      - Parses incoming MCP messages (`parseTelegramMessage()`)
      - Routes `/start`, `/new`, `/reset`, `/help` commands
      - Checks pairing for non-command messages
      - Forwards to `runner.ask()` for AI responses
-  4. Initializes Telegram agent (MCP tools)
-  5. Registers bot commands with Telegram API
-  6. Initializes scheduler
+  3. Initializes Telegram agent (MCP tools)
+  4. Registers bot commands with Telegram API
+  5. Initializes scheduler
 - **Message format**: Key-value format from MCP (user_id, chat_id, content fields)
 - **Bot commands**: `/start`, `/new` (save & reset), `/reset` (clear), `/help`
-
-### `src/services/SessionManager.ts` (Session State)
-- **Purpose**: Per-chat session tracking with memory persistence
-- **Exports**: `sessionManager` (singleton instance)
-- **Class**: `SessionManager`
-  - `setDeps(memoryService, sessionService, adkSession)` — late-bound dependencies
-  - `getOrCreate(chatId, userId, username?)` → Session
-  - `addMessage(chatId, role, content)`
-  - `saveAndReset(chatId)` → summary string (saves to memory via ADK)
-  - `reset(chatId)` — clears without saving
-  - `getHistory(chatId)` / `getRecentHistory(chatId, count?)`
 
 ### `src/services/SchedulerService.ts` (Cron Jobs)
 - **Purpose**: Manages scheduled/recurring tasks via `@iqai/adk` `AgentScheduler`
@@ -179,7 +167,7 @@ Telegram Flow:
 - **Key**: Jobs are configured in `config.json` cron section, results broadcast to all paired Telegram users
 
 ### `src/services/index.ts` (Services Barrel)
-- **Re-exports**: `initScheduler`, `stopScheduler`, `sessionManager`, `startTelegramBot`
+- **Re-exports**: `initScheduler`, `stopScheduler`, `startTelegramBot`
 
 ---
 
@@ -361,7 +349,6 @@ src/services/TelegramService.ts
   ├── lib/logger.ts, lib/pairing.ts
   ├── tools/scheduleTools.ts (setSchedulerDeps)
   ├── services/SchedulerService.ts
-  └── services/SessionManager.ts
 
 src/agents/agent.ts
   ├── config/index.ts (getConfig)
