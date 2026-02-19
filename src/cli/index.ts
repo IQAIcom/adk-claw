@@ -7,6 +7,39 @@ dotenv.config();
 const args = process.argv.slice(2);
 const command = args[0];
 
+const LOGO = `
+${pc.magenta("   █████╗ ██████╗ ██╗  ██╗     ██████╗██╗      █████╗ ██╗    ██╗")}
+${pc.magenta("  ██╔══██╗██╔══██╗██║ ██╔╝    ██╔════╝██║     ██╔══██╗██║    ██║")}
+${pc.magenta("  ███████║██║  ██║█████╔╝     ██║     ██║     ███████║██║ █╗ ██║")}
+${pc.magenta("  ██╔══██║██║  ██║██╔═██╗     ██║     ██║     ██╔══██║██║███╗██║")}
+${pc.magenta("  ██║  ██║██████╔╝██║  ██╗    ╚██████╗███████╗██║  ██║╚███╔███╔╝")}
+${pc.magenta("  ╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝     ╚═════╝╚══════╝╚═╝  ╚═╝ ╚══╝╚══╝")}`;
+
+function printSplash() {
+	console.log(LOGO);
+	console.log();
+	console.log(
+		pc.dim("  Personal AI assistant with memory, Telegram & skills."),
+	);
+	console.log();
+	console.log(pc.dim(`  v${VERSION}`));
+	console.log();
+	console.log(`  ${pc.magenta("init")}      Create a new ADK Claw project`);
+	console.log(`  ${pc.magenta("start")}     Start the AI agent`);
+	console.log(
+		`  ${pc.magenta("chat")}      Chat with the agent in your terminal`,
+	);
+	console.log(`  ${pc.magenta("config")}    View and update configuration`);
+	console.log(`  ${pc.magenta("doctor")}    Run health checks`);
+	console.log(`  ${pc.magenta("skill")}     Manage agent skills`);
+	console.log(`  ${pc.magenta("service")}   Manage the systemd user service`);
+	console.log(`  ${pc.magenta("pairing")}   Manage Telegram user pairing`);
+	console.log();
+	console.log(pc.dim(`  Docs:     https://github.com/IQAIcom/adk-claw#readme`));
+	console.log(pc.dim(`  GitHub:   https://github.com/IQAIcom/adk-claw`));
+	console.log();
+}
+
 async function main() {
 	switch (command) {
 		case "init":
@@ -15,6 +48,15 @@ async function main() {
 			break;
 		case "start":
 			await import("./start.js").then((m) => m.start());
+			break;
+		case "chat":
+			await import("./chat.js").then((m) => m.chat());
+			break;
+		case "config":
+			await import("./config.js").then((m) => m.configCommand(args.slice(1)));
+			break;
+		case "doctor":
+			await import("./doctor.js").then((m) => m.doctor());
 			break;
 		case "skill":
 		case "skills":
