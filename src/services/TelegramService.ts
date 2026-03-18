@@ -49,8 +49,12 @@ function parseTelegramMessage(content: string): {
 		} else if (trimmed.startsWith("chat_id:")) {
 			chatId = trimmed.replace("chat_id:", "").trim();
 		} else if (trimmed.startsWith("content:")) {
-			messageText = trimmed.replace("content:", "").trim();
+			const contentIndex = lines.indexOf(line);
+			const firstLine = trimmed.replace("content:", "").trim();
+			const remainingLines = lines.slice(contentIndex + 1);
+			messageText = [firstLine, ...remainingLines].join("\n").trim();
 			foundContent = true;
+			break;
 		}
 	}
 
