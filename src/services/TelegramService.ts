@@ -41,17 +41,16 @@ function parseTelegramMessage(content: string): {
 	let messageText = "";
 	let foundContent = false;
 
-	for (const line of lines) {
-		const trimmed = line.trim();
+	for (let i = 0; i < lines.length; i++) {
+		const trimmed = lines[i].trim();
 
 		if (trimmed.startsWith("user_id:")) {
 			userId = trimmed.replace("user_id:", "").trim();
 		} else if (trimmed.startsWith("chat_id:")) {
 			chatId = trimmed.replace("chat_id:", "").trim();
 		} else if (trimmed.startsWith("content:")) {
-			const contentIndex = lines.indexOf(line);
 			const firstLine = trimmed.replace("content:", "").trim();
-			const remainingLines = lines.slice(contentIndex + 1);
+			const remainingLines = lines.slice(i + 1);
 			messageText = [firstLine, ...remainingLines].join("\n").trim();
 			foundContent = true;
 			break;
